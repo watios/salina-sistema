@@ -219,17 +219,36 @@
         header {
             background: var(--header-bg); color: var(--header-text); padding: 10px 14px;
             display: flex; justify-content: space-between; align-items: center;
-            position: sticky; top: 0; z-index: 100; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.08);
+            position: sticky; top: 0; z-index: 100; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08);
         }
-        .header-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .header-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
         .header-mini-logo {
             width: 36px; height: 36px; border-radius: 10px; background: #ffffff; padding: 2px; flex-shrink: 0;
         }
         .header-mini-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block; }
-        .badge-backup-warn { background: #92400e; color: #fde68a; font-size: 0.7rem; padding: 4px 8px; border-radius: 20px; font-weight: bold; white-space: nowrap; cursor: pointer; }
+        .header-text { min-width: 0; flex: 1 1 auto; }
+        #header-empresa-nombre {
+            font-size: 0.98rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            line-height: 1.2;
+        }
+        #header-user-info { font-size: 0.72rem; color: var(--header-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
         .header-theme-btn {
             background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.2);
             padding: 6px 9px; border-radius: 8px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
+            line-height: 1; flex-shrink: 0;
+        }
+        @media (max-width: 580px) {
+            header { padding: 8px 10px; gap: 8px; }
+            .header-brand { gap: 8px; }
+            .header-mini-logo { width: 30px; height: 30px; border-radius: 8px; }
+            #header-empresa-nombre {
+                font-size: 0.8rem; white-space: normal; display: -webkit-box;
+                -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            }
+            #header-user-info { font-size: 0.64rem; }
+            .header-theme-btn { padding: 5px 7px; font-size: 0.78rem; }
+            .header-actions .btn-sm { padding: 6px 9px; font-size: 0.74rem; }
         }
 
         #pwa-update-banner {
@@ -418,7 +437,7 @@
     <div id="edit-prod-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-prod-titulo" onclick="cerrarModalEdicionProduccion(event)">
         <div class="modal-card">
             <h3 id="edit-prod-titulo">✏️ Editar Registro de Producción</h3>
-            <p class="modal-sub">Al guardar, el stock y el kardex se ajustan automáticamente.</p>
+            <p class="modal-sub">Al guardar se actualiza el registro de producción y las estadísticas.</p>
             <form id="form-edit-produccion" autocomplete="off">
                 <input type="hidden" id="edit-prod-id">
                 <div class="row-2">
@@ -446,7 +465,7 @@
                     </div>
                 </div>
                 <p class="modal-sub" style="margin-bottom:12px;">
-                    La cantidad modifica el stock de la categoría. La merma solo actualiza el registro y las estadísticas.
+                    La cantidad producida y la merma actualizan el registro y las estadísticas del rango.
                 </p>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-outline" onclick="cerrarModalEdicionProduccion()">Cancelar</button>
@@ -456,20 +475,18 @@
         </div>
     </div>
 
-    <!-- MODAL PARA REINICIAR INVENTARIO Y MOVIMIENTOS -->
+    <!-- MODAL PARA REINICIAR EL HISTORIAL DE PRODUCCIÓN -->
     <div id="reset-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reset-titulo" onclick="cerrarModalReinicio(event)">
         <div class="modal-card">
-            <h3 id="reset-titulo">♻️ Reiniciar Inventario y Movimientos</h3>
+            <h3 id="reset-titulo">♻️ Reiniciar Historial de Producción</h3>
             <p class="modal-sub" id="reset-resumen">Calculando datos…</p>
             <ul class="modal-sub" style="margin:0 0 12px 18px; padding:0;">
                 <li>Se borran todos los registros de producción y sus fotos.</li>
-                <li>Se borra todo el kardex de inventario.</li>
-                <li>El stock de todas las categorías queda en 0.</li>
-                <li>Se eliminan las fotos de inventario de las categorías.</li>
+                <li>Los registros de ejemplo también se eliminan.</li>
             </ul>
             <p class="modal-sub" style="margin-bottom:8px;">
-                Se conservan usuarios, PIN, salinas, categorías, empleados, asistencia, configuración y auditoría.
-                Esta acción no se puede deshacer.
+                Se conservan usuarios, PIN, salinas, categorías, inventario de instrumentos, empleados,
+                asistencia, configuración y auditoría. Esta acción no se puede deshacer.
             </p>
             <div class="form-group">
                 <label>Escribe <strong>REINICIAR</strong> para confirmar</label>
@@ -477,46 +494,124 @@
             </div>
             <div class="modal-actions">
                 <button type="button" class="btn btn-outline" onclick="cerrarModalReinicio()">Cancelar</button>
-                <button type="button" class="btn btn-danger" id="btn-reset-ejecutar" onclick="ejecutarReinicioDatos()" disabled>Borrar y reiniciar</button>
+                <button type="button" class="btn btn-danger" id="btn-reset-ejecutar" onclick="ejecutarReinicioDatos()" disabled>Borrar producción</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL PARA EDITAR CATEGORÍA DE INVENTARIO -->
-    <div id="edit-inv-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-inv-titulo" onclick="cerrarModalEditarInventario(event)">
+    <!-- MODAL PARA AGREGAR / EDITAR INSTRUMENTO DE INVENTARIO -->
+    <div id="inv-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="inv-modal-titulo" onclick="cerrarModalInventario(event)">
         <div class="modal-card">
-            <h3 id="edit-inv-titulo">✏️ Editar Categoría de Inventario</h3>
-            <p class="modal-sub" id="edit-inv-resumen">Selecciona una categoría</p>
-            <form id="form-edit-inventario" autocomplete="off">
-                <input type="hidden" id="edit-inv-cat-id">
+            <h3 id="inv-modal-titulo">📦 Nuevo Instrumento</h3>
+            <p class="modal-sub" id="inv-modal-sub">Registra herramientas, EPP o equipos del almacén o de la línea de producción.</p>
+            <form id="form-item-inventario" autocomplete="off">
+                <input type="hidden" id="inv-item-id">
                 <div class="form-group">
-                    <label>Categoría de Proceso</label>
-                    <input type="text" id="edit-inv-nombre" required style="width:100%; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text);">
+                    <label>Nombre del instrumento *</label>
+                    <input type="text" id="inv-item-nombre" required placeholder="Ej: Pala, Botas de seguridad, Pico, Carretilla…">
                 </div>
-                <div class="form-group">
-                    <label>Foto actual de inventario</label>
-                    <div id="edit-inv-foto-preview" style="margin-top:8px; min-height:80px; border:1px solid var(--border); border-radius:8px; background:var(--card); display:flex; align-items:center; justify-content:center; color:var(--muted);">
-                        Sin foto
+                <div class="row-2">
+                    <div class="form-group">
+                        <label>Tipo</label>
+                        <input type="text" id="inv-item-tipo" list="inv-tipos" placeholder="Herramienta">
+                        <datalist id="inv-tipos">
+                            <option value="Herramienta"></option>
+                            <option value="Equipo de protección (EPP)"></option>
+                            <option value="Equipo"></option>
+                            <option value="Vehículo"></option>
+                            <option value="Insumo"></option>
+                            <option value="Otro"></option>
+                        </datalist>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline" onclick="solicitarFotoInventario(${0})" style="margin-top:4px;">📷 Cambiar foto</button>
+                    <div class="form-group">
+                        <label>Ubicación</label>
+                        <input type="text" id="inv-item-ubicacion" list="inv-ubicaciones" placeholder="Almacén">
+                        <datalist id="inv-ubicaciones">
+                            <option value="Almacén"></option>
+                            <option value="Línea de producción"></option>
+                            <option value="Salina"></option>
+                            <option value="Oficina"></option>
+                        </datalist>
+                    </div>
+                </div>
+                <div class="row-2">
+                    <div class="form-group">
+                        <label>Cantidad</label>
+                        <input type="number" min="0" step="1" id="inv-item-cantidad" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Unidad</label>
+                        <input type="text" id="inv-item-unidad" list="inv-unidades" placeholder="Unidad">
+                        <datalist id="inv-unidades">
+                            <option value="Unidad"></option>
+                            <option value="Par"></option>
+                            <option value="Caja"></option>
+                            <option value="Juego"></option>
+                            <option value="Kg"></option>
+                            <option value="Litro"></option>
+                        </datalist>
+                    </div>
+                </div>
+                <div class="row-2">
+                    <div class="form-group">
+                        <label>Estado</label>
+                        <select id="inv-item-estado" style="width:100%; padding:11px; border:1px solid var(--border); border-radius:9px; font-size:0.96rem; background:var(--input-bg); color:var(--text);">
+                            <option value="INCORPORADO">Incorporado</option>
+                            <option value="DANADO">Dañado</option>
+                            <option value="DESINCORPORADO">Desincorporado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de incorporación</label>
+                        <input type="date" id="inv-item-fecha-incorporacion">
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label>Stock actual (Kg)</label>
-                    <input type="number" step="0.01" min="0" id="edit-inv-stock" required style="width:100%; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text);">
+                    <label>Notas / Observaciones</label>
+                    <textarea id="inv-item-notas" rows="2" placeholder="Ej: Se guardan en el estante 3. Una pala con mango roto." style="width:100%; padding:11px; border:1px solid var(--border); border-radius:9px; font-size:0.96rem; background:var(--input-bg); color:var(--text); resize:vertical;"></textarea>
                 </div>
-                <p class="modal-sub" style="margin-top:8px; font-size:0.82rem; color:var(--muted);">
-                    Si cambias el stock se registrará un ajuste manual en el kardex para mantenerlo cuadrado.
-                </p>
+                <div class="form-group">
+                    <label>Foto del instrumento</label>
+                    <input type="file" id="inv-item-foto-input" accept="image/*" capture="environment" style="display:none;" onchange="manejarFotoItemSeleccionada(event)">
+                    <div class="photo-actions">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('inv-item-foto-input').click()">
+                            📷 <span id="inv-foto-btn-text">Agregar foto</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger" id="inv-btn-quitar-foto" style="display:none;" onclick="quitarFotoItemPendiente()">
+                            ✕ Quitar foto
+                        </button>
+                        <span id="inv-item-foto-info" style="font-size:0.78rem; color:var(--muted);">Sin foto</span>
+                    </div>
+                    <div class="photo-preview-wrap" id="inv-item-foto-preview-wrap">
+                        <img id="inv-item-foto-preview" src="" alt="Vista previa">
+                    </div>
+                </div>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-outline" onclick="cerrarModalEditarInventario()">Cancelar</button>
-                    <button type="submit" class="btn btn-success">Guardar Cambios</button>
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalInventario()">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar instrumento</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- INPUT OCULTO PARA TOMAR/ADJUNTAR FOTO DE CADA ÍTEM DE INVENTARIO -->
-    <input type="file" id="inv-item-foto-input" accept="image/*" capture="environment" style="display:none;" onchange="manejarFotoInventarioSeleccionada(event)">
+    <!-- MODAL PARA EDITAR EL NOMBRE DE UNA CATEGORÍA DE PROCESO -->
+    <div id="cat-edit-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cat-edit-titulo" onclick="cerrarModalEditarCategoria(event)">
+        <div class="modal-card">
+            <h3 id="cat-edit-titulo">✏️ Editar Categoría de Proceso</h3>
+            <p class="modal-sub">Las categorías indican qué proceso se registra en la pantalla principal (no llevan foto).</p>
+            <form id="form-edit-categoria" autocomplete="off">
+                <input type="hidden" id="cat-edit-id">
+                <div class="form-group">
+                    <label>Nombre de la categoría</label>
+                    <input type="text" id="cat-edit-nombre" required placeholder="Ej: Extracción, Lavado, Secado…">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalEditarCategoria()">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- LOGIN (usuario + PIN protegido con SHA-256) -->
     <div id="login-screen">
@@ -550,15 +645,13 @@
             <div class="header-mini-logo">
                 <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAFoAWgDASIAAhEBAxEB/8QAHAABAAIDAQEBAAAAAAAAAAAAAAYHBAUIAQMC/8QARRAAAQQCAQMCAggDBAcGBwAAAQACAwQFEQYHEiETMUFRCBQVIjJhcYFCUpEjcpKhFjNTYoKx0Rc0Q0RUwSQlY6Kjs8L/xAAaAQEAAwEBAQAAAAAAAAAAAAAAAQMEAgUG/8QAMREBAAICAAQDBgUFAQEAAAAAAAECAxEEEiExE0FRFGFxodHwBSKBkbEjQsHh8TIV/9oADAMBAAIRAxEAPwDstERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEWPkb1LHUpbuQtwVK0Te6SaaQMYwfMuPgKscj1/6dwWXQY6zlM45p052Lxss8YP9/Qaf2JUxWZ7ImYhayxshfp4+s6xdsRwRN/iedfsPmfyCh/FuoTOYVTJxjCZHua4iQ5OE1Wxj5kHZO/OtfIrd0MN6l59/Lyw3MkAPTHYfSrt+AY0/wCZ9/0U8uu7nm32fkcjnc312cfyzqnv6vptBI+YYT3a/ZbPE5SjlK5no2Gytae140Q5h+RB8grMA+7p2j48+PdQzI4vsy81mrZsY6fyPUiOvUb8AQQQ78tqYiLItM1TRFAcjz6HidN7uUNu2IwR6NmnSfKZAfg5jAdEH4+3kLSV/pBdOzOGXps3jIydetdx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" alt="Logo SAL">
             </div>
-            <div style="min-width:0;">
-                <strong style="font-size: 0.98rem; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="header-empresa-nombre">SALITRE &amp; SOL DESARROLLOS, C.A</strong>
-                <div style="font-size: 0.72rem; color: var(--header-sub);" id="header-user-info">Usuario</div>
+            <div class="header-text">
+                <strong id="header-empresa-nombre">SALITRE &amp; SOL DESARROLLOS, C.A</strong>
+                <div id="header-user-info">Usuario</div>
             </div>
         </div>
-        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+        <div class="header-actions">
             <button type="button" class="header-theme-btn" onclick="alternarTema()" id="btn-theme-header" title="Cambiar tema claro/oscuro">🌙</button>
-            
-            <span class="badge-backup-warn" id="backup-reminder-badge" style="display:none;" onclick="cambiarVistaPorNombre('admin')">⚠️ Respaldo</span>
             <button class="btn btn-sm btn-danger" onclick="cerrarSesion()">Salir</button>
         </div>
     </header>
@@ -738,52 +831,41 @@
             </div>
         </div>
 
-        <!-- VISTA 3: INVENTARIO Y DESPACHOS (CON FOTO POR ÍTEM DE INVENTARIO) -->
+        <!-- VISTA 3: INVENTARIO DE INSTRUMENTOS Y EQUIPOS (CON FOTO, EDITABLES) -->
         <div id="view-inventario" class="view">
             <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                    <h3 style="margin:0;">📦 Inventario por Categoría de Proceso</h3>
-                    <button class="btn btn-sm btn-outline" onclick="verificarYConciliarInventario()">🔍 Verificar y Conciliar Stock</button>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                    <h3 style="margin:0;">📦 Inventario de Instrumentos y Equipos</h3>
+                    <button class="btn btn-sm btn-success" onclick="abrirModalInventario()">+ Agregar instrumento</button>
                 </div>
-                <p style="font-size:0.8rem; color:var(--muted); margin-top:0;" id="estado-verificacion-inv">
-                    Stock sincronizado con Kardex.
+                <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+                    Palas, botas, picos, carretillas, herramientas y equipos del almacén o de la línea de producción.
                 </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                    <input type="text" id="inv-buscar" placeholder="🔍 Buscar instrumento, tipo o ubicación…" oninput="cargarInventario()"
+                           style="flex:1; min-width:200px; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:var(--input-bg); color:var(--text); font-size:0.9rem;">
+                    <select id="inv-filtro-estado" onchange="cargarInventario()"
+                            style="padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:var(--input-bg); color:var(--text); font-size:0.9rem;">
+                        <option value="TODOS">Todos los estados</option>
+                        <option value="INCORPORADO">Incorporados</option>
+                        <option value="DANADO">Dañados</option>
+                        <option value="DESINCORPORADO">Desincorporados</option>
+                    </select>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>
-                                <th>Categoría</th>
+                                <th>Instrumento</th>
+                                <th>Cantidad</th>
                                 <th>Foto</th>
-                                <th>Stock (Kg)</th>
-                                <th>Equiv. TM</th>
-                                <th>Sacos 50 Kg</th>
-                                <th>Estado</th>
+                                <th>Acción</th>
                             </tr>
                         </thead>
                         <tbody id="tabla-inventario"></tbody>
                     </table>
                 </div>
-            </div>
-
-            <div class="card">
-                <h3>🚚 Registrar Salida / Despacho (Kg)</h3>
-                <form id="form-despacho">
-                    <div class="row-2">
-                        <div class="form-group">
-                            <label>Categoría a Despachar</label>
-                            <select id="desp-categoria" required></select>
-                        </div>
-                        <div class="form-group">
-                            <label>Cantidad a Despachar (Kg)</label>
-                            <input type="number" step="0.01" min="0.01" id="desp-kg" placeholder="Ej: 1000" required>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Cliente / Guía / Motivo</label>
-                        <input type="text" id="desp-ref" placeholder="Ej: Guía #0042 - Distribuidora Costa" required>
-                    </div>
-                    <button type="submit" class="btn btn-warning">Registrar Despacho</button>
-                </form>
+                <p class="modal-sub" id="inv-resumen" style="margin:10px 0 0 0;">Cargando inventario…</p>
             </div>
         </div>
 
@@ -850,14 +932,18 @@
             </div>
 
             <div class="card">
-                <h3>⚙️ Categorías de Procesos</h3>
+                <h3>⚙️ Categorías de Procesos de Producción</h3>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;">
+                    Definen qué procesos se registran en la pantalla principal (Extracción, Lavado, Secado, Empaquetado…).
+                    No llevan foto ni stock: son solo etapas de producción.
+                </p>
                 <form id="form-nueva-categoria" style="display:flex; gap:8px; margin-bottom:12px;">
                     <input type="text" id="cat-nombre-nueva" placeholder="Ej: Molienda Fina, Yodación..." required style="flex:1; padding:11px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text);">
                     <button type="submit" class="btn btn-sm btn-success" style="padding:0 16px;">+ Agregar</button>
                 </form>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>#</th><th>Nombre de Categoría</th><th>Stock Actual (Kg)</th><th>Acción</th></tr></thead>
+                        <thead><tr><th>#</th><th>Nombre de Categoría</th><th>Estado</th><th>Acción</th></tr></thead>
                         <tbody id="tabla-categorias-config"></tbody>
                     </table>
                 </div>
@@ -888,7 +974,7 @@
                 <h3>🧪 Movimientos de Ejemplo</h3>
                 <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;">
                     Carga 20 registros repartidos en 5 lotes por las etapas <strong>Extracción → Lavado → Secado → Empaquetado</strong>,
-                    con merma por defecto de 2 %, 5 %, 10 % y 2 % respectivamente. Los kilos y el kardex quedan cuadrados entre etapas.
+                    con merma por defecto de 2 %, 5 %, 10 % y 2 % respectivamente.
                 </p>
                 <div class="row-2">
                     <button class="btn btn-outline" onclick="insertarMovimientosDemoDesdeUI()">🧪 Cargar 20 movimientos de ejemplo</button>
@@ -897,14 +983,27 @@
             </div>
 
             <div class="card">
-                <h3>♻️ Reiniciar Inventario y Movimientos</h3>
+                <h3>🧪 Inventario de Ejemplo</h3>
                 <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;">
-                    Borra todos los registros de producción, todo el kardex y deja el stock en cero.
-                    También elimina las fotos de inventario. No borra usuarios, PIN, salinas, categorías,
+                    Carga un inventario ficticio de palas, picos, botas, carretillas y otros equipos,
+                    con estados <strong>incorporado</strong>, <strong>dañado</strong> y <strong>desincorporado</strong>,
+                    y su fecha de incorporación. Puedes editarlos o quitarlos después.
+                </p>
+                <div class="row-2">
+                    <button class="btn btn-outline" onclick="insertarInventarioDemoDesdeUI()">🧪 Cargar inventario de ejemplo</button>
+                    <button class="btn btn-danger" onclick="borrarInventarioDemoDesdeUI()">🗑️ Quitar ejemplos</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>♻️ Reiniciar Historial de Producción</h3>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;">
+                    Borra todos los registros de producción y sus fotos, incluidos los ejemplos.
+                    No borra usuarios, PIN, salinas, categorías de proceso, inventario de instrumentos,
                     empleados, asistencia, configuración ni auditoría.
                     <strong>Haz un respaldo antes: esta acción no se puede deshacer.</strong>
                 </p>
-                <button class="btn btn-danger" onclick="abrirModalReinicio()">♻️ Reiniciar datos de inventario y movimientos</button>
+                <button class="btn btn-danger" onclick="abrirModalReinicio()">♻️ Reiniciar historial de producción</button>
             </div>
 
             <div class="card">
@@ -1001,7 +1100,7 @@
     let swRegistration = null;
     let autoLockTimer = null;
     let fotoAdjuntaBase64 = null;
-    let categoriaFotoPendienteId = null;
+    let fotoItemPendienteBase64 = null;
     const valoresPreviosKPI = {};
     const PALETA_COLORES = ['#0284c7', '#0ea5e9', '#d97706', '#16a34a', '#7c3aed', '#db2777', '#0d9488'];
     const STATS_PAGE_SIZE = 10;
@@ -1156,49 +1255,48 @@
         document.getElementById('photo-modal').classList.add('open');
     }
 
-    // --- FOTOS POR ÍTEM DE INVENTARIO ---
-    function solicitarFotoInventario(catId) {
-        categoriaFotoPendienteId = Number(catId);
-        const inp = document.getElementById('inv-item-foto-input');
-        inp.value = '';
-        inp.click();
-    }
-
-    async function manejarFotoInventarioSeleccionada(event) {
+    // --- FOTOS DE INSTRUMENTOS DE INVENTARIO ---
+    async function manejarFotoItemSeleccionada(event) {
         const file = event.target.files[0];
-        const catId = categoriaFotoPendienteId;
-        categoriaFotoPendienteId = null;
-        if (!file || !catId || !db) return;
+        if (!file) return;
         try {
             const dataUrl = await comprimirImagenFile(file);
-            db.run("UPDATE categorias_proceso SET foto_base64 = ? WHERE id = ?", [dataUrl, catId]);
-            const res = db.exec(`SELECT nombre FROM categorias_proceso WHERE id = ${catId}`);
-            const nom = res.length ? res[0].values[0][0] : `Ítem #${catId}`;
-            registrarAuditoria('FOTO_INVENTARIO', `Actualizó foto de "${nom}"`);
-            notificarCambio('inventario', `📷 Foto guardada en "${nom}"`);
+            fotoItemPendienteBase64 = dataUrl;
+            const preview = document.getElementById('inv-item-foto-preview');
+            const wrap = document.getElementById('inv-item-foto-preview-wrap');
+            preview.src = dataUrl;
+            wrap.style.display = 'block';
+            document.getElementById('inv-btn-quitar-foto').style.display = 'inline-block';
+            document.getElementById('inv-foto-btn-text').innerText = 'Cambiar foto';
+            const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+            document.getElementById('inv-item-foto-info').innerText = `Foto lista (~${kb} KB)`;
         } catch (err) {
             alert('❌ ' + err.message);
         }
         event.target.value = '';
     }
 
-    function verFotoInventario(catId) {
-        if (!db) return;
-        const res = db.exec(`SELECT foto_base64, nombre, stock_kg FROM categorias_proceso WHERE id = ${Number(catId)}`);
-        if (!res.length || !res[0].values.length || !res[0].values[0][0]) return;
-        const [b64, nom, stock] = res[0].values[0];
-        document.getElementById('photo-modal-img').src = b64;
-        document.getElementById('photo-modal-caption').innerText = `Inventario: ${nom} • Stock: ${fmtKg(stock)}`;
-        document.getElementById('photo-modal').classList.add('open');
+    function quitarFotoItemPendiente() {
+        fotoItemPendienteBase64 = null;
+        const input = document.getElementById('inv-item-foto-input');
+        if (input) input.value = '';
+        document.getElementById('inv-item-foto-preview').src = '';
+        document.getElementById('inv-item-foto-preview-wrap').style.display = 'none';
+        document.getElementById('inv-btn-quitar-foto').style.display = 'none';
+        document.getElementById('inv-foto-btn-text').innerText = 'Agregar foto';
+        document.getElementById('inv-item-foto-info').innerText = 'Sin foto';
     }
 
-    function quitarFotoInventario(catId) {
+    function verFotoItem(itemId) {
         if (!db) return;
-        const res = db.exec(`SELECT nombre FROM categorias_proceso WHERE id = ${Number(catId)}`);
-        const nom = res.length ? res[0].values[0][0] : `Ítem #${catId}`;
-        db.run("UPDATE categorias_proceso SET foto_base64 = NULL WHERE id = ?", [Number(catId)]);
-        registrarAuditoria('FOTO_INVENTARIO', `Eliminó foto de "${nom}"`);
-        notificarCambio('inventario', `🗑️ Foto eliminada de "${nom}"`);
+        const res = db.exec(`SELECT foto_base64, nombre, cantidad, unidad, estado, fecha_incorporacion FROM inventario_items WHERE id = ${Number(itemId)}`);
+        if (!res.length || !res[0].values.length || !res[0].values[0][0]) return;
+        const [b64, nom, cantidad, unidad, estado, fecha] = res[0].values[0];
+        document.getElementById('photo-modal-img').src = b64;
+        document.getElementById('photo-modal-caption').innerText =
+            `${nom} • ${fmtCantidad(cantidad)} ${unidad || 'Unidad'} • ${etiquetaEstadoInventario(estado)}` +
+            (fecha ? ` • Ingreso: ${fmtFechaCorta(fecha)}` : '');
+        document.getElementById('photo-modal').classList.add('open');
     }
 
     function cerrarModalFoto() {
@@ -1460,6 +1558,13 @@
             await crearEsquemaInicial();
             guardarDBenIndexedDB();
         }
+        let demoInv = 0;
+        try {
+            demoInv = asegurarInventarioDemoInicial();
+        } catch (err) {
+            console.warn('No se pudo cargar el inventario de ejemplo:', err);
+        }
+        if (demoInv > 0) guardarDBenIndexedDB();
         aplicarConfiguracionEmpresa();
         poblarSelectLogin();
         restaurarSesionPersistente();
@@ -1482,6 +1587,7 @@
         if (!db) return;
         asegurarEsquemaBase(db);
         normalizarDatosBase(db);
+        limpiarEstructurasInventarioKg(db);
 
         const salCount = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM salinas", [], 0));
         if (salCount === 0) {
@@ -1562,8 +1668,6 @@
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nombre TEXT NOT NULL,
                 orden INTEGER DEFAULT 1,
-                stock_kg REAL DEFAULT 0,
-                foto_base64 TEXT,
                 activa INTEGER DEFAULT 1
             );
             CREATE TABLE produccion (
@@ -1578,16 +1682,20 @@
                 foto_base64 TEXT,
                 usuario_id INTEGER
             );
-            CREATE TABLE movimientos_inventario (
+            CREATE TABLE inventario_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                uid TEXT UNIQUE NOT NULL,
-                fecha TEXT NOT NULL,
-                fecha_iso TEXT NOT NULL,
-                categoria_id INTEGER NOT NULL,
-                tipo TEXT NOT NULL,
-                delta_kg REAL NOT NULL,
-                referencia TEXT,
-                usuario_id INTEGER
+                uid TEXT UNIQUE,
+                nombre TEXT NOT NULL,
+                tipo TEXT DEFAULT 'Herramienta',
+                cantidad REAL DEFAULT 0,
+                unidad TEXT DEFAULT 'Unidad',
+                ubicacion TEXT DEFAULT 'Almacén',
+                foto_base64 TEXT,
+                notas TEXT,
+                estado TEXT DEFAULT 'INCORPORADO',
+                fecha_incorporacion TEXT,
+                activa INTEGER DEFAULT 1,
+                creado TEXT
             );
             CREATE TABLE auditoria (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1606,10 +1714,10 @@
             INSERT INTO usuarios (nombre, pin, rol) VALUES ('Supervisor de Campo', '${hSup}', 'SUPERVISOR_CAMPO');
             INSERT INTO usuarios (nombre, pin, rol) VALUES ('Encargado de Almacén', '${hAlm}', 'ALMACEN');
 
-            INSERT INTO categorias_proceso (id, nombre, orden, stock_kg, foto_base64, activa) VALUES (1, 'Extracción', 1, 0, NULL, 1);
-            INSERT INTO categorias_proceso (id, nombre, orden, stock_kg, foto_base64, activa) VALUES (2, 'Lavado', 2, 0, NULL, 1);
-            INSERT INTO categorias_proceso (id, nombre, orden, stock_kg, foto_base64, activa) VALUES (3, 'Secado', 3, 0, NULL, 1);
-            INSERT INTO categorias_proceso (id, nombre, orden, stock_kg, foto_base64, activa) VALUES (4, 'Empaquetado', 4, 0, NULL, 1);
+            INSERT INTO categorias_proceso (id, nombre, orden, activa) VALUES (1, 'Extracción', 1, 1);
+            INSERT INTO categorias_proceso (id, nombre, orden, activa) VALUES (2, 'Lavado', 2, 1);
+            INSERT INTO categorias_proceso (id, nombre, orden, activa) VALUES (3, 'Secado', 3, 1);
+            INSERT INTO categorias_proceso (id, nombre, orden, activa) VALUES (4, 'Empaquetado', 4, 1);
 
             INSERT INTO empleados (cedula, nombre, cargo) VALUES ('V-14520111', 'José Gregorio Marín', 'Capataz de Cosecha');
             INSERT INTO empleados (cedula, nombre, cargo) VALUES ('V-18990234', 'Luis Eduardo Díaz', 'Operador');
@@ -1648,7 +1756,7 @@
         document.title = `${cfg.nombre} - SalinaSys PWA`;
         const splashSub = document.getElementById('splash-empresa-sub');
         if (splashSub) splashSub.innerText = `${cfg.nombre} • Control de Producción Offline`;
-        document.getElementById('login-empresa-nombre').innerText = cfg.nombre + (cfg.rif ? ` (${cfg.rif})` : '');
+        document.getElementById('login-empresa-nombre').innerText = cfg.nombre;
         document.getElementById('header-empresa-nombre').innerText = cfg.nombre;
         const iNom = document.getElementById('cfg-nombre-empresa');
         const iRif = document.getElementById('cfg-rif-empresa');
@@ -1961,6 +2069,10 @@
         return Number(val || 0).toLocaleString('es-VE', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' Kg';
     }
 
+    function fmtCantidad(val) {
+        return Number(val || 0).toLocaleString('es-VE', { maximumFractionDigits: 2 });
+    }
+
     function escaparHtml(valor) {
         return String(valor ?? '').replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -2073,9 +2185,8 @@
     }
 
     function poblarSelectCategorias() {
-        const res = db.exec("SELECT id, nombre, stock_kg FROM categorias_proceso WHERE activa = 1 ORDER BY orden ASC, id ASC");
+        const res = db.exec("SELECT id, nombre FROM categorias_proceso WHERE activa = 1 ORDER BY orden ASC, id ASC");
         const selProd = document.getElementById('prod-categoria');
-        const selDesp = document.getElementById('desp-categoria');
         const selOrig = document.getElementById('merma-origen');
         const selDest = document.getElementById('merma-destino');
         const selStatCat = document.getElementById('stat-categoria-filtro');
@@ -2083,7 +2194,6 @@
         const prevStatCat = selStatCat ? selStatCat.value : 'TODAS';
 
         selProd.innerHTML = '';
-        selDesp.innerHTML = '';
         selOrig.innerHTML = '';
         selDest.innerHTML = '';
         if (selStatCat) selStatCat.innerHTML = '<option value="TODAS">Todas las Categorías</option>';
@@ -2091,8 +2201,7 @@
         if (res.length > 0) {
             res[0].values.forEach((c, idx) => {
                 selProd.innerHTML += `<option value="${c[0]}">${idx + 1}) ${c[1]}</option>`;
-                selDesp.innerHTML += `<option value="${c[0]}">${c[1]} (Disp: ${fmtKg(c[2])})</option>`;
-                selOrig.innerHTML += `<option value="${c[0]}">${c[1]} (Disp: ${fmtKg(c[2])})</option>`;
+                selOrig.innerHTML += `<option value="${c[0]}">${c[1]}</option>`;
                 selDest.innerHTML += `<option value="${c[0]}">${c[1]}</option>`;
                 if (selStatCat) selStatCat.innerHTML += `<option value="${c[0]}">${c[1]}</option>`;
             });
@@ -2168,11 +2277,6 @@
             "INSERT INTO produccion (uid, fecha, fecha_iso, salina_id, categoria_id, cantidad_kg, merma_kg, foto_base64, usuario_id) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)",
             [generarUid('PRD'), fechaVisual, hoy, salinaId, catId, kg, fotoAdjuntaBase64, currentUser.id]
         );
-        db.run("UPDATE categorias_proceso SET stock_kg = stock_kg + ? WHERE id = ?", [kg, catId]);
-        db.run(
-            "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, datetime('now','localtime'), ?, ?, 'ENTRADA_PROD', ?, ?, ?)",
-            [generarUid('MOV'), hoy, catId, kg, `${salNombre} - ${catNombre}`, currentUser.id]
-        );
         registrarAuditoria('PRODUCCION', `+${kg} Kg en ${catNombre} (${salNombre})${tieneFoto ? ' [foto]' : ''}`);
 
         document.getElementById('prod-kg').value = '';
@@ -2198,33 +2302,13 @@
             return;
         }
 
-        const resOrig = db.exec(`SELECT nombre, stock_kg FROM categorias_proceso WHERE id = ${origId}`);
+        const resOrig = db.exec(`SELECT nombre FROM categorias_proceso WHERE id = ${origId}`);
         const resDest = db.exec(`SELECT nombre FROM categorias_proceso WHERE id = ${destId}`);
         const nomOrig = resOrig.length ? resOrig[0].values[0][0] : 'Origen';
-        const stockOrig = resOrig.length ? Number(resOrig[0].values[0][1]) : 0;
         const nomDest = resDest.length ? resDest[0].values[0][0] : 'Destino';
-
-        if (stockOrig < totalConsumido) {
-            alert(`Stock insuficiente en "${nomOrig}" (${fmtKg(stockOrig)}) para cubrir ${fmtKg(totalConsumido)} entre útil y merma.`);
-            return;
-        }
 
         const hoy = hoyISO();
         const fechaVisual = `${hoy} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-        db.run("UPDATE categorias_proceso SET stock_kg = stock_kg - ? WHERE id = ?", [totalConsumido, origId]);
-        db.run(
-            "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, datetime('now','localtime'), ?, ?, 'CONSUMO_PASO', ?, ?, ?)",
-            [generarUid('MOV'), hoy, origId, -totalConsumido, `Paso a ${nomDest} (Merma: ${kgMerma} Kg)`, currentUser.id]
-        );
-
-        if (kgUtil > 0) {
-            db.run("UPDATE categorias_proceso SET stock_kg = stock_kg + ? WHERE id = ?", [kgUtil, destId]);
-            db.run(
-                "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, datetime('now','localtime'), ?, ?, 'ENTRADA_PASO', ?, ?, ?)",
-                [generarUid('MOV'), hoy, destId, kgUtil, `Desde ${nomOrig}`, currentUser.id]
-            );
-        }
 
         db.run(
             "INSERT INTO produccion (uid, fecha, fecha_iso, salina_id, categoria_id, cantidad_kg, merma_kg, foto_base64, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)",
@@ -2275,25 +2359,66 @@
     }
 
     function cargarCategoriasConfig() {
-        const res = db.exec("SELECT id, nombre, stock_kg, activa FROM categorias_proceso ORDER BY orden ASC, id ASC");
+        const res = db.exec("SELECT id, nombre, activa FROM categorias_proceso ORDER BY orden ASC, id ASC");
         const tbody = document.getElementById('tabla-categorias-config');
         tbody.innerHTML = '';
         if (!res.length) return;
 
         res[0].values.forEach((c, idx) => {
-            const id = c[0], nombre = c[1], stock = Number(c[2] || 0), activa = Number(c[3]) === 1;
-            const btnAccion = id <= 4
-                ? `<span style="color:var(--muted); font-size:0.75rem;">Base</span>`
-                : `<button class="btn btn-sm ${activa ? 'btn-danger' : 'btn-success'}" onclick="alternarCategoria(${id}, ${activa ? 0 : 1})">${activa ? 'Desactivar' : 'Activar'}</button>`;
+            const id = c[0], nombre = escaparHtml(c[1]), activa = Number(c[2]) === 1;
+            const btnEditar = `<button class="btn btn-sm btn-outline" title="Editar nombre" onclick="abrirModalEditarCategoria(${id})">✏️</button>`;
+            const btnEstado = `<button class="btn btn-sm ${activa ? 'btn-danger' : 'btn-success'}" onclick="alternarCategoria(${id}, ${activa ? 0 : 1})">${activa ? 'Desactivar' : 'Activar'}</button>`;
 
             tbody.innerHTML += `<tr>
                 <td>${idx + 1}</td>
-                <td><strong>${nombre}</strong> ${!activa ? '<span class="pill pill-bad">Inactiva</span>' : ''}</td>
-                <td>${fmtKg(stock)}</td>
-                <td>${btnAccion}</td>
+                <td><strong>${nombre}</strong></td>
+                <td>${activa ? '<span class="pill pill-ok">Activa</span>' : '<span class="pill pill-bad">Inactiva</span>'}</td>
+                <td><div style="display:flex; gap:6px; flex-wrap:wrap;">${btnEditar}${btnEstado}</div></td>
             </tr>`;
         });
     }
+
+    function abrirModalEditarCategoria(id) {
+        if (!db) return;
+        const nombre = queryScalarFirst(db, "SELECT nombre FROM categorias_proceso WHERE id = ?", [Number(id)], null);
+        if (nombre === null) {
+            alert('La categoría ya no existe. Actualiza la lista e inténtalo de nuevo.');
+            return;
+        }
+        document.getElementById('cat-edit-id').value = String(id);
+        const input = document.getElementById('cat-edit-nombre');
+        input.value = String(nombre);
+        document.getElementById('cat-edit-modal').classList.add('open');
+        setTimeout(() => input.focus(), 120);
+    }
+
+    function cerrarModalEditarCategoria(event) {
+        if (event && event.type === 'click' && event.target !== event.currentTarget) return;
+        const modal = document.getElementById('cat-edit-modal');
+        if (modal) modal.classList.remove('open');
+    }
+
+    function guardarEditarCategoria(e) {
+        e.preventDefault();
+        if (!db) return;
+        const id = Number(document.getElementById('cat-edit-id').value);
+        const nombre = document.getElementById('cat-edit-nombre').value.trim();
+        if (!id || !nombre) return;
+
+        const duplicada = queryScalarFirst(db, "SELECT id FROM categorias_proceso WHERE lower(trim(nombre)) = lower(?) AND id <> ?", [nombre, id], null);
+        if (duplicada !== null) {
+            alert('Ya existe otra categoría con ese nombre.');
+            return;
+        }
+
+        const anterior = queryScalarFirst(db, "SELECT nombre FROM categorias_proceso WHERE id = ?", [id], null);
+        db.run("UPDATE categorias_proceso SET nombre = ? WHERE id = ?", [nombre, id]);
+        registrarAuditoria('CATEGORIA', `Categoría #${id}: "${anterior}" -> "${nombre}"`);
+        cerrarModalEditarCategoria();
+        notificarCambio('categorias', `✅ Categoría "${nombre}" actualizada`);
+    }
+
+    document.getElementById('form-edit-categoria').addEventListener('submit', guardarEditarCategoria);
 
     document.getElementById('form-nueva-categoria').addEventListener('submit', e => {
         e.preventDefault();
@@ -2301,10 +2426,16 @@
         const nombre = input.value.trim();
         if (!nombre) return;
 
+        const duplicada = queryScalarFirst(db, "SELECT id FROM categorias_proceso WHERE lower(trim(nombre)) = lower(?)", [nombre], null);
+        if (duplicada !== null) {
+            alert('Ya existe una categoría con ese nombre.');
+            return;
+        }
+
         const maxRes = db.exec("SELECT COALESCE(MAX(orden), 0) + 1 FROM categorias_proceso");
         const siguienteOrden = maxRes.length ? Number(maxRes[0].values[0][0]) : 5;
 
-        db.run("INSERT INTO categorias_proceso (nombre, orden, stock_kg, foto_base64, activa) VALUES (?, ?, 0, NULL, 1)", [nombre, siguienteOrden]);
+        db.run("INSERT INTO categorias_proceso (nombre, orden, activa) VALUES (?, ?, 1)", [nombre, siguienteOrden]);
         registrarAuditoria('CATEGORIA', `Nueva categoría: ${nombre}`);
         input.value = '';
         notificarCambio('categorias', `✅ Categoría "${nombre}" agregada`);
@@ -2667,23 +2798,6 @@
         if (modal) modal.classList.remove('open');
     }
 
-    function ajustarStockPorEdicionProduccion(categoriaId, delta, referencia, usuarioId) {
-        const ajuste = Math.round(Number(delta) * 100) / 100;
-        if (Math.abs(ajuste) < 0.005) return;
-
-        const stock = Number(queryScalarFirst(db, "SELECT COALESCE(stock_kg, 0) FROM categorias_proceso WHERE id = ?", [categoriaId], 0));
-        if (stock + ajuste < -0.005) {
-            const nombre = queryScalarFirst(db, "SELECT nombre FROM categorias_proceso WHERE id = ?", [categoriaId], 'la categoría');
-            throw new Error(`El stock de "${nombre}" no alcanza para este cambio (disponible: ${fmtKg(stock)}, ajuste: ${fmtKg(ajuste)}).`);
-        }
-
-        db.run("UPDATE categorias_proceso SET stock_kg = ROUND(stock_kg + ?, 2) WHERE id = ?", [ajuste, categoriaId]);
-        db.run(
-            "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, datetime('now','localtime'), ?, ?, 'AJUSTE_EDICION', ?, ?, ?)",
-            [generarUid('MOV'), hoyISO(), categoriaId, ajuste, referencia, usuarioId]
-        );
-    }
-
     function guardarEdicionProduccion(e) {
         e.preventDefault();
         if (!db) return;
@@ -2724,8 +2838,6 @@
         const hora = (String(old[0] || '').match(/\b(\d{2}:\d{2})(?::\d{2})?\b/) || [])[1]
             || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const fechaTexto = `${fechaIso} ${hora}`;
-        const usuarioId = currentUser ? currentUser.id : null;
-        const referencia = `Edición del registro #${id}`;
 
         db.run("BEGIN");
         try {
@@ -2733,12 +2845,6 @@
                 "UPDATE produccion SET fecha = ?, fecha_iso = ?, salina_id = ?, categoria_id = ?, cantidad_kg = ?, merma_kg = ? WHERE id = ?",
                 [fechaTexto, fechaIso, salinaId, categoriaId, kg, merma, id]
             );
-            if (catAnterior === categoriaId) {
-                ajustarStockPorEdicionProduccion(categoriaId, kg - kgAnterior, referencia, usuarioId);
-            } else {
-                ajustarStockPorEdicionProduccion(catAnterior, -kgAnterior, referencia, usuarioId);
-                ajustarStockPorEdicionProduccion(categoriaId, kg, referencia, usuarioId);
-            }
             db.run("COMMIT");
         } catch (err) {
             db.run("ROLLBACK");
@@ -2746,7 +2852,7 @@
             return;
         }
 
-        registrarAuditoria('EDITAR_PRODUCCION', `Registro #${id}: ${kgAnterior} Kg -> ${kg} Kg, merma ${merma} Kg`);
+        registrarAuditoria('EDITAR_PRODUCCION', `Registro #${id}: ${kgAnterior} Kg -> ${kg} Kg, merma ${merma} Kg (categoría ${catAnterior} -> ${categoriaId})`);
         cerrarModalEdicionProduccion();
         notificarCambio('produccion', '✅ Registro de producción actualizado');
     }
@@ -2767,11 +2873,11 @@
         }
 
         const totalProd = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM produccion", [], 0));
-        const totalMov = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM movimientos_inventario", [], 0));
-        const stockTotal = Number(queryScalarFirst(db, "SELECT COALESCE(SUM(stock_kg), 0) FROM categorias_proceso", [], 0));
 
         document.getElementById('reset-resumen').textContent =
-            `Se eliminarán ${totalProd} registro(s) de producción y ${totalMov} movimiento(s) de inventario. Stock actual: ${fmtKg(stockTotal)}.`;
+            totalProd
+                ? `Se eliminarán ${totalProd} registro(s) de producción (incluidos los ejemplos) y sus fotos.`
+                : 'No hay registros de producción para borrar.';
 
         const input = document.getElementById('reset-confirmar');
         input.value = '';
@@ -2806,14 +2912,10 @@
         }
 
         const totalProd = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM produccion", [], 0));
-        const totalMov = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM movimientos_inventario", [], 0));
-        const stockTotal = Number(queryScalarFirst(db, "SELECT COALESCE(SUM(stock_kg), 0) FROM categorias_proceso", [], 0));
 
         db.run("BEGIN");
         try {
-            db.run("DELETE FROM movimientos_inventario");
             db.run("DELETE FROM produccion");
-            db.run("UPDATE categorias_proceso SET stock_kg = 0, foto_base64 = NULL");
             db.run("COMMIT");
         } catch (err) {
             db.run("ROLLBACK");
@@ -2821,9 +2923,9 @@
             return;
         }
 
-        registrarAuditoria('RESET_INVENTARIO', `Eliminó ${totalProd} producción y ${totalMov} movimientos; stock ${fmtKg(stockTotal)} -> 0; fotos de inventario borradas`);
+        registrarAuditoria('RESET_PRODUCCION', `Eliminó ${totalProd} registro(s) de producción`);
         cerrarModalReinicio();
-        notificarCambio('todo', '♻️ Inventario y movimientos reiniciados');
+        notificarCambio('todo', '♻️ Historial de producción reiniciado');
     }
 
     document.getElementById('reset-confirmar').addEventListener('input', validarConfirmacionReinicio);
@@ -3178,188 +3280,228 @@
         }
     }
 
+    function etiquetaEstadoInventario(estado) {
+        const e = String(estado || 'INCORPORADO').toUpperCase();
+        if (e === 'DANADO') return 'Dañado';
+        if (e === 'DESINCORPORADO') return 'Desincorporado';
+        return 'Incorporado';
+    }
+
+    function claseEstadoInventario(estado) {
+        const e = String(estado || 'INCORPORADO').toUpperCase();
+        if (e === 'DANADO') return 'pill-warn';
+        if (e === 'DESINCORPORADO') return 'pill-bad';
+        return 'pill-ok';
+    }
+
+    function fmtFechaCorta(iso) {
+        const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : '-';
+    }
+
     function cargarInventario() {
-        const res = db.exec("SELECT id, nombre, stock_kg, foto_base64 FROM categorias_proceso WHERE activa = 1 ORDER BY orden ASC, id ASC");
+        if (!db) return;
+        const filtro = (document.getElementById('inv-buscar')?.value || '').trim().toLowerCase();
+        const estadoFiltro = document.getElementById('inv-filtro-estado')?.value || 'TODOS';
+        const res = db.exec("SELECT id, nombre, tipo, cantidad, unidad, ubicacion, foto_base64, notas, estado, fecha_incorporacion FROM inventario_items ORDER BY nombre COLLATE NOCASE ASC");
         const tbody = document.getElementById('tabla-inventario');
         tbody.innerHTML = '';
 
-        if (res.length > 0) {
-            res[0].values.forEach(c => {
-                const id = c[0], nom = c[1], stockKg = Number(c[2] || 0), fotoB64 = c[3];
-                const tm = (stockKg / 1000).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' TM';
-                const sacos = Math.floor(stockKg / 50).toLocaleString('es-VE') + ' sacos';
-                const estadoHtml = stockKg > 0
-                    ? '<span class="pill pill-ok">Disponible</span>'
-                    : '<span class="pill pill-warn">Sin Stock</span>';
-
-                const thumbHtml = fotoB64
-                    ? `<img class="thumb-btn" src="${fotoB64}" alt="Foto ${nom}" title="Ver foto" onclick="verFotoInventario(${id})">`
-                    : `<span style="color:var(--muted); font-size:0.74rem;">Sin foto</span>`;
-
-                const btnDelFoto = fotoB64
-                    ? `<button type="button" class="btn btn-sm btn-danger" title="Quitar foto" onclick="quitarFotoInventario(${id})">✕</button>`
-                    : '';
-
-                const btnEditar = `<button type="button" class="btn btn-sm btn-outline" title="Editar categoría" onclick="abrirModalEditarInventario(${id}, '${nom}', '${fotoB64 || ''}', ${stockKg})">✏️</button>`;
-
-                tbody.innerHTML += `<tr>
-                    <td><strong>${nom}</strong></td>
-                    <td>
-                        <div class="inv-photo-cell">
-                            ${thumbHtml}
-                            <button type="button" class="btn btn-sm btn-outline" onclick="solicitarFotoInventario(${id})">📷 ${fotoB64 ? 'Cambiar' : 'Foto'}</button>
-                            ${btnDelFoto}
-                            ${btnEditar}
-                        </div>
-                    </td>
-                    <td>${fmtKg(stockKg)}</td>
-                    <td>${tm}</td>
-                    <td>${sacos}</td>
-                    <td>${estadoHtml}</td>
-                </tr>`;
-            });
+        let items = [];
+        if (res.length) {
+            items = res[0].values.map(r => ({
+                id: Number(r[0]), nombre: String(r[1] || ''), tipo: String(r[2] || ''),
+                cantidad: Number(r[3] || 0), unidad: String(r[4] || 'Unidad'),
+                ubicacion: String(r[5] || ''), foto: r[6], notas: String(r[7] || ''),
+                estado: String(r[8] || 'INCORPORADO').toUpperCase(), fechaIncorporacion: String(r[9] || '')
+            }));
         }
+
+        const totales = {
+            total: items.length,
+            incorporados: items.filter(i => i.estado === 'INCORPORADO').length,
+            danados: items.filter(i => i.estado === 'DANADO').length,
+            desincorporados: items.filter(i => i.estado === 'DESINCORPORADO').length
+        };
+
+        if (filtro) {
+            items = items.filter(it => [it.nombre, it.tipo, it.ubicacion, it.notas].join(' ').toLowerCase().includes(filtro));
+        }
+        if (estadoFiltro && estadoFiltro !== 'TODOS') {
+            items = items.filter(it => it.estado === estadoFiltro);
+        }
+
+        const resumen = document.getElementById('inv-resumen');
+        if (resumen) {
+            const detalle = totales.total
+                ? ` ${totales.incorporados} incorporado(s), ${totales.danados} dañado(s), ${totales.desincorporados} desincorporado(s).`
+                : '';
+            resumen.textContent = totales.total
+                ? `${items.length} de ${totales.total} instrumento(s) visibles.${detalle}`
+                : 'Aún no hay instrumentos registrados. Usa “+ Agregar instrumento” o carga el inventario de ejemplo en Config/BD.';
+        }
+        if (!items.length) return;
+
+        tbody.innerHTML = items.map(it => {
+            const thumb = it.foto
+                ? `<img class="thumb-btn" src="${it.foto}" alt="Foto ${escaparHtml(it.nombre)}" title="Ver foto" onclick="verFotoItem(${it.id})">`
+                : `<span style="color:var(--muted); font-size:0.74rem;">Sin foto</span>`;
+            const notasHtml = it.notas ? `<span class="cell-sub">${escaparHtml(it.notas)}</span>` : '';
+            const fechaHtml = it.fechaIncorporacion
+                ? `<span class="cell-sub">📅 Ingreso: ${fmtFechaCorta(it.fechaIncorporacion)}</span>`
+                : '';
+            const estadoHtml = `<span class="pill ${claseEstadoInventario(it.estado)}">${etiquetaEstadoInventario(it.estado)}</span>`;
+            return `<tr>
+                <td>
+                    <div class="cell-stack">
+                        <strong>${escaparHtml(it.nombre)}</strong>
+                        <span class="cell-sub">${escaparHtml(it.tipo || 'Instrumento')}</span>
+                        <span class="cell-sub">📍 ${escaparHtml(it.ubicacion || '-')}</span>
+                        <div style="margin-top:3px;">${estadoHtml}</div>
+                        ${fechaHtml}
+                        ${notasHtml}
+                    </div>
+                </td>
+                <td>${fmtCantidad(it.cantidad)} ${escaparHtml(it.unidad)}</td>
+                <td>${thumb}</td>
+                <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-outline" title="Editar instrumento" onclick="abrirModalInventario(${it.id})">✏️</button>
+                        <button type="button" class="btn btn-sm btn-danger" title="Eliminar instrumento" onclick="eliminarItemInventario(${it.id})">🗑️</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
     }
 
-    function verificarYConciliarInventario() {
-        const cats = db.exec("SELECT id, nombre, stock_kg FROM categorias_proceso");
-        if (!cats.length) return;
-        let discrepancias = 0;
-
-        cats[0].values.forEach(c => {
-            const id = c[0], stockActual = Number(c[2] || 0);
-            const kardexRes = db.exec(`SELECT COALESCE(SUM(delta_kg), 0) FROM movimientos_inventario WHERE categoria_id = ${id}`);
-            const saldoKardex = Number(kardexRes[0].values[0][0] || 0);
-
-            if (Math.abs(stockActual - saldoKardex) > 0.001) {
-                discrepancias++;
-                db.run("UPDATE categorias_proceso SET stock_kg = ? WHERE id = ?", [saldoKardex, id]);
-            }
-        });
-
-        registrarAuditoria('CONCILIACION_INV', `Discrepancias corregidas: ${discrepancias}`);
-        notificarCambio('inventario', discrepancias === 0 ? '✅ Inventario cuadrado con Kardex' : `⚠️ Se conciliaron ${discrepancias} categoría(s)`);
-        const msg = document.getElementById('estado-verificacion-inv');
-        msg.innerHTML = discrepancias === 0
-            ? '✅ <strong>Verificado:</strong> Todo el inventario coincide exactamente con el historial de movimientos (Kardex).'
-            : `⚠️ <strong>Conciliado:</strong> Se corrigieron ${discrepancias} categoría(s) para igualar el stock real con los movimientos registrados.`;
-    }
-
-    function abrirModalEditarInventario(catId, nombre, fotoActual, stockActual) {
+    function abrirModalInventario(itemId = null) {
         if (!db) return;
-        const modal = document.getElementById('edit-inv-modal');
-        const resumen = document.getElementById('edit-inv-resumen');
-        const form = document.getElementById('form-edit-inventario');
-        const nombreInput = document.getElementById('edit-inv-nombre');
-        const stockInput = document.getElementById('edit-inv-stock');
-        const fotoPreview = document.getElementById('edit-inv-foto-preview');
+        const esEdicion = itemId !== null && itemId !== undefined;
+        let item = {
+            id: '', nombre: '', tipo: 'Herramienta', cantidad: 1, unidad: 'Unidad',
+            ubicacion: 'Almacén', foto: null, notas: '', estado: 'INCORPORADO', fechaIncorporacion: hoyISO()
+        };
 
-        // Llenar el formulario
-        document.getElementById('edit-inv-cat-id').value = catId;
-        nombreInput.value = nombre || 'Categoría sin nombre';
-        stockInput.value = stockActual || 0;
+        if (esEdicion) {
+            const stmt = db.prepare("SELECT id, nombre, tipo, cantidad, unidad, ubicacion, foto_base64, notas, estado, fecha_incorporacion FROM inventario_items WHERE id = ?");
+            stmt.bind([Number(itemId)]);
+            if (!stmt.step()) {
+                stmt.free();
+                alert('El instrumento ya no existe. Actualiza la lista e inténtalo de nuevo.');
+                return;
+            }
+            const r = stmt.get();
+            stmt.free();
+            item = {
+                id: r[0], nombre: r[1] || '', tipo: r[2] || '', cantidad: Number(r[3] || 0),
+                unidad: r[4] || 'Unidad', ubicacion: r[5] || '', foto: r[6], notas: r[7] || '',
+                estado: String(r[8] || 'INCORPORADO').toUpperCase(), fechaIncorporacion: String(r[9] || '')
+            };
+        }
 
-        // Mostrar foto actual o placeholder
-        if (fotoActual && fotoActual !== '') {
-            fotoPreview.innerHTML = `<img src="${fotoActual}" style="max-width:100%; max-height:120px; object-fit:contain;">`;
+        document.getElementById('inv-modal-titulo').textContent = esEdicion ? '✏️ Editar Instrumento' : '📦 Nuevo Instrumento';
+        document.getElementById('inv-modal-sub').textContent = esEdicion
+            ? 'Actualiza los datos o la foto del instrumento.'
+            : 'Registra herramientas, EPP o equipos del almacén o de la línea de producción.';
+
+        document.getElementById('inv-item-id').value = item.id ?? '';
+        document.getElementById('inv-item-nombre').value = item.nombre;
+        document.getElementById('inv-item-tipo').value = item.tipo;
+        document.getElementById('inv-item-cantidad').value = item.cantidad;
+        document.getElementById('inv-item-unidad').value = item.unidad;
+        document.getElementById('inv-item-ubicacion').value = item.ubicacion;
+        document.getElementById('inv-item-notas').value = item.notas;
+        document.getElementById('inv-item-estado').value = item.estado;
+        document.getElementById('inv-item-fecha-incorporacion').value = item.fechaIncorporacion;
+
+        fotoItemPendienteBase64 = item.foto || null;
+        const preview = document.getElementById('inv-item-foto-preview');
+        const wrap = document.getElementById('inv-item-foto-preview-wrap');
+        if (fotoItemPendienteBase64) {
+            preview.src = fotoItemPendienteBase64;
+            wrap.style.display = 'block';
+            document.getElementById('inv-btn-quitar-foto').style.display = 'inline-block';
+            document.getElementById('inv-foto-btn-text').innerText = 'Cambiar foto';
+            document.getElementById('inv-item-foto-info').innerText = 'Foto actual';
         } else {
-            fotoPreview.innerHTML = `<div style="color:var(--muted);">Sin foto</div>`;
+            preview.src = '';
+            wrap.style.display = 'none';
+            document.getElementById('inv-btn-quitar-foto').style.display = 'none';
+            document.getElementById('inv-foto-btn-text').innerText = 'Agregar foto';
+            document.getElementById('inv-item-foto-info').innerText = 'Sin foto';
         }
+        document.getElementById('inv-item-foto-input').value = '';
 
-        modal.classList.add('open');
-        setTimeout(() => nombreInput.focus(), 120);
+        document.getElementById('inv-modal').classList.add('open');
+        setTimeout(() => document.getElementById('inv-item-nombre').focus(), 120);
     }
 
-    function cerrarModalEditarInventario(event) {
+    function cerrarModalInventario(event) {
         if (event && event.type === 'click' && event.target !== event.currentTarget) return;
-        document.getElementById('edit-inv-modal').classList.remove('open');
+        const modal = document.getElementById('inv-modal');
+        if (modal) modal.classList.remove('open');
     }
 
-    function guardarEditarInventario(e) {
+    function guardarItemInventario(e) {
         e.preventDefault();
         if (!db) return;
 
-        const catId = Number(document.getElementById('edit-inv-cat-id').value);
-        const nuevoNombre = document.getElementById('edit-inv-nombre').value.trim();
-        const nuevoStock = parseFloat(document.getElementById('edit-inv-stock').value) || 0;
+        const idRaw = document.getElementById('inv-item-id').value;
+        const id = idRaw ? Number(idRaw) : null;
+        const nombre = document.getElementById('inv-item-nombre').value.trim();
+        const tipo = document.getElementById('inv-item-tipo').value.trim() || 'Herramienta';
+        const cantidad = parseFloat(document.getElementById('inv-item-cantidad').value || '0');
+        const unidad = document.getElementById('inv-item-unidad').value.trim() || 'Unidad';
+        const ubicacion = document.getElementById('inv-item-ubicacion').value.trim() || 'Almacén';
+        const notas = document.getElementById('inv-item-notas').value.trim();
+        const estado = document.getElementById('inv-item-estado').value || 'INCORPORADO';
+        const fechaIncorporacion = document.getElementById('inv-item-fecha-incorporacion').value || null;
 
-        if (!nuevoNombre) {
-            alert('Ingresa un nombre para la categoría.');
+        if (!nombre) {
+            alert('Ingresa el nombre del instrumento.');
             return;
         }
-        if (nuevoStock < 0) {
-            alert('El stock no puede ser negativo.');
-            return;
-        }
-
-        const cat = db.exec(`SELECT nombre, stock_kg FROM categorias_proceso WHERE id = ${catId}`);
-        if (!cat.length || !cat[0].values.length) {
-            alert('La categoría ya no existe. Actualiza la lista e inténtalo de nuevo.');
-            return;
-        }
-        const nombreAnterior = cat[0].values[0][0];
-        const stockAnterior = Number(cat[0].values[0][1] || 0);
-
-        const duplicada = queryScalarFirst(db, "SELECT id FROM categorias_proceso WHERE lower(trim(nombre)) = lower(?) AND id <> ?", [nuevoNombre, catId], null);
-        if (duplicada !== null) {
-            alert('Ya existe otra categoría con ese nombre.');
+        if (!Number.isFinite(cantidad) || cantidad < 0) {
+            alert('La cantidad debe ser igual o mayor a cero.');
             return;
         }
 
-        db.run("BEGIN");
-        try {
-            db.run("UPDATE categorias_proceso SET nombre = ?, stock_kg = ? WHERE id = ?", [nuevoNombre, nuevoStock, catId]);
-
-            const delta = Math.round((nuevoStock - stockAnterior) * 100) / 100;
-            if (Math.abs(delta) >= 0.005) {
-                db.run(
-                    "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, datetime('now','localtime'), ?, ?, 'AJUSTE_MANUAL', ?, ?, ?)",
-                    [generarUid('MOV'), hoyISO(), catId, delta, 'Ajuste manual desde edición de inventario', currentUser ? currentUser.id : null]
-                );
-            }
-            db.run("COMMIT");
-        } catch (err) {
-            db.run("ROLLBACK");
-            alert('No se pudo guardar el cambio: ' + (err && err.message ? err.message : String(err)));
-            return;
+        if (id) {
+            db.run(
+                "UPDATE inventario_items SET nombre = ?, tipo = ?, cantidad = ?, unidad = ?, ubicacion = ?, foto_base64 = ?, notas = ?, estado = ?, fecha_incorporacion = ? WHERE id = ?",
+                [nombre, tipo, cantidad, unidad, ubicacion, fotoItemPendienteBase64, notas || null, estado, fechaIncorporacion, id]
+            );
+            registrarAuditoria('EDITAR_INVENTARIO', `Instrumento #${id}: "${nombre}" (${fmtCantidad(cantidad)} ${unidad}) — ${etiquetaEstadoInventario(estado)}`);
+            cerrarModalInventario();
+            notificarCambio('inventario', `✅ Instrumento "${nombre}" actualizado`);
+        } else {
+            db.run(
+                "INSERT INTO inventario_items (uid, nombre, tipo, cantidad, unidad, ubicacion, foto_base64, notas, estado, fecha_incorporacion, activa, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                [generarUid('INV'), nombre, tipo, cantidad, unidad, ubicacion, fotoItemPendienteBase64, notas || null, estado, fechaIncorporacion, hoyISO()]
+            );
+            registrarAuditoria('INVENTARIO', `Nuevo instrumento: "${nombre}" (${fmtCantidad(cantidad)} ${unidad}) — ${etiquetaEstadoInventario(estado)}`);
+            cerrarModalInventario();
+            notificarCambio('inventario', `✅ Instrumento "${nombre}" agregado`);
         }
-
-        registrarAuditoria('EDITAR_CATEGORIA', `Categoría #${catId}: "${nombreAnterior}" -> "${nuevoNombre}", stock ${fmtKg(stockAnterior)} -> ${fmtKg(nuevoStock)}`);
-        cerrarModalEditarInventario();
-        notificarCambio('inventario', `✅ Categoría "${nuevoNombre}" actualizada (stock: ${fmtKg(nuevoStock)})`);
     }
 
-    document.getElementById('form-edit-inventario').addEventListener('submit', guardarEditarInventario);
+    function eliminarItemInventario(itemId) {
+        if (!db) return;
+        const id = Number(itemId);
+        const nombre = queryScalarFirst(db, "SELECT nombre FROM inventario_items WHERE id = ?", [id], null);
+        if (nombre === null) return;
+        if (!confirm(`¿Eliminar "${nombre}" del inventario? Esta acción no se puede deshacer.`)) return;
+        db.run("DELETE FROM inventario_items WHERE id = ?", [id]);
+        registrarAuditoria('ELIMINAR_INVENTARIO', `Eliminó instrumento "${nombre}" (ID ${id})`);
+        notificarCambio('inventario', `🗑️ Instrumento "${nombre}" eliminado`);
+    }
+
+    document.getElementById('form-item-inventario').addEventListener('submit', guardarItemInventario);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') cerrarModalEditarInventario();
-    });
-
-    document.getElementById('form-despacho').addEventListener('submit', e => {
-        e.preventDefault();
-        const catId = parseInt(document.getElementById('desp-categoria').value, 10);
-        const kg = parseFloat(document.getElementById('desp-kg').value);
-        const ref = document.getElementById('desp-ref').value.trim();
-
-        if (isNaN(kg) || kg <= 0) return;
-        const res = db.exec(`SELECT stock_kg, nombre FROM categorias_proceso WHERE id = ${catId}`);
-        const stockDisp = res.length ? Number(res[0].values[0][0]) : 0;
-        const nomCat = res.length ? res[0].values[0][1] : '';
-
-        if (stockDisp < kg) {
-            alert(`No hay suficiente stock en "${nomCat}". Disponible: ${fmtKg(stockDisp)}`);
-            return;
+        if (e.key === 'Escape') {
+            cerrarModalInventario();
+            cerrarModalEditarCategoria();
         }
-
-        db.run("UPDATE categorias_proceso SET stock_kg = stock_kg - ? WHERE id = ?", [kg, catId]);
-        db.run(
-            "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, datetime('now','localtime'), ?, ?, 'DESPACHO', ?, ?, ?)",
-            [generarUid('MOV'), hoyISO(), catId, -kg, ref, currentUser.id]
-        );
-        registrarAuditoria('DESPACHO', `-${kg} Kg de ${nomCat} (${ref})`);
-
-        document.getElementById('desp-kg').value = '';
-        document.getElementById('desp-ref').value = '';
-        notificarCambio('inventario', `🚚 Despacho de ${fmtKg(kg)} registrado`);
     });
 
     function cargarAsistencia() {
@@ -3459,7 +3601,6 @@
     function actualizarRecordatorioRespaldo() {
         const lastTs = Number(localStorage.getItem('salinasys_last_backup_ts') || '0');
         const infoEl = document.getElementById('info-ultimo-respaldo');
-        const badgeEl = document.getElementById('backup-reminder-badge');
 
         let countProd = 0;
         if (db) {
@@ -3469,8 +3610,6 @@
         const diffRegistros = Math.max(0, countProd - lastCount);
         const horasDesdeBackup = lastTs > 0 ? (Date.now() - lastTs) / (1000 * 60 * 60) : 999;
 
-        const pendiente = (lastTs === 0 && countProd > 0) || horasDesdeBackup >= 24 || diffRegistros >= 15;
-        if (badgeEl) badgeEl.style.display = pendiente ? 'inline-block' : 'none';
         if (infoEl) {
             const fechaTxt = lastTs > 0 ? new Date(lastTs).toLocaleString('es-VE') : 'Nunca';
             infoEl.innerHTML = `Último respaldo: <strong>${fechaTxt}</strong> • Registros sin respaldar: <strong>${diffRegistros}</strong>`;
@@ -3535,8 +3674,6 @@
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nombre TEXT NOT NULL,
             orden INTEGER DEFAULT 1,
-            stock_kg REAL DEFAULT 0,
-            foto_base64 TEXT,
             activa INTEGER DEFAULT 1
         );
         CREATE TABLE IF NOT EXISTS produccion (
@@ -3551,16 +3688,20 @@
             foto_base64 TEXT,
             usuario_id INTEGER
         );
-        CREATE TABLE IF NOT EXISTS movimientos_inventario (
+        CREATE TABLE IF NOT EXISTS inventario_items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            uid TEXT UNIQUE NOT NULL,
-            fecha TEXT NOT NULL,
-            fecha_iso TEXT NOT NULL,
-            categoria_id INTEGER NOT NULL,
-            tipo TEXT NOT NULL,
-            delta_kg REAL NOT NULL,
-            referencia TEXT,
-            usuario_id INTEGER
+            uid TEXT UNIQUE,
+            nombre TEXT NOT NULL,
+            tipo TEXT DEFAULT 'Herramienta',
+            cantidad REAL DEFAULT 0,
+            unidad TEXT DEFAULT 'Unidad',
+            ubicacion TEXT DEFAULT 'Almacén',
+            foto_base64 TEXT,
+            notas TEXT,
+            estado TEXT DEFAULT 'INCORPORADO',
+            fecha_incorporacion TEXT,
+            activa INTEGER DEFAULT 1,
+            creado TEXT
         );
         CREATE TABLE IF NOT EXISTS auditoria (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3596,8 +3737,6 @@
             ['asistencia', 'uid', 'TEXT'],
             ['asistencia', 'usuario_id', 'INTEGER'],
             ['categorias_proceso', 'orden', 'INTEGER DEFAULT 1'],
-            ['categorias_proceso', 'stock_kg', 'REAL DEFAULT 0'],
-            ['categorias_proceso', 'foto_base64', 'TEXT'],
             ['categorias_proceso', 'activa', 'INTEGER DEFAULT 1'],
             ['produccion', 'uid', 'TEXT'],
             ['produccion', 'fecha_iso', 'TEXT'],
@@ -3605,10 +3744,17 @@
             ['produccion', 'merma_kg', 'REAL DEFAULT 0'],
             ['produccion', 'foto_base64', 'TEXT'],
             ['produccion', 'usuario_id', 'INTEGER'],
-            ['movimientos_inventario', 'uid', 'TEXT'],
-            ['movimientos_inventario', 'fecha_iso', 'TEXT'],
-            ['movimientos_inventario', 'referencia', 'TEXT'],
-            ['movimientos_inventario', 'usuario_id', 'INTEGER']
+            ['inventario_items', 'uid', 'TEXT'],
+            ['inventario_items', 'tipo', "TEXT DEFAULT 'Herramienta'"],
+            ['inventario_items', 'cantidad', 'REAL DEFAULT 0'],
+            ['inventario_items', 'unidad', "TEXT DEFAULT 'Unidad'"],
+            ['inventario_items', 'ubicacion', "TEXT DEFAULT 'Almacén'"],
+            ['inventario_items', 'foto_base64', 'TEXT'],
+            ['inventario_items', 'notas', 'TEXT'],
+            ['inventario_items', 'estado', "TEXT DEFAULT 'INCORPORADO'"],
+            ['inventario_items', 'fecha_incorporacion', 'TEXT'],
+            ['inventario_items', 'activa', 'INTEGER DEFAULT 1'],
+            ['inventario_items', 'creado', 'TEXT']
         ];
         columnas.forEach(([tabla, columna, definicion]) => asegurarColumna(targetDb, tabla, columna, definicion));
     }
@@ -3618,7 +3764,23 @@
         if (!targetDb) return;
         targetDb.run("UPDATE produccion SET salina_id = 1 WHERE salina_id IS NULL");
         targetDb.run("UPDATE produccion SET fecha_iso = substr(fecha, 1, 10) WHERE fecha_iso IS NULL OR trim(fecha_iso) = ''");
-        targetDb.run("UPDATE movimientos_inventario SET fecha_iso = substr(fecha, 1, 10) WHERE fecha_iso IS NULL OR trim(fecha_iso) = ''");
+        targetDb.run("UPDATE inventario_items SET estado = 'INCORPORADO' WHERE estado IS NULL OR trim(estado) = ''");
+        targetDb.run("UPDATE inventario_items SET fecha_incorporacion = substr(creado, 1, 10) WHERE (fecha_incorporacion IS NULL OR trim(fecha_incorporacion) = '') AND creado IS NOT NULL AND trim(creado) <> ''");
+    }
+
+    // Elimina la estructura antigua de "inventario por categoría en kg".
+    // Ahora las categorías son solo etapas de producción y el inventario son instrumentos con foto.
+    function limpiarEstructurasInventarioKg(targetDb) {
+        if (!targetDb) return;
+        try { targetDb.run("DROP TABLE IF EXISTS movimientos_inventario"); } catch (_) {}
+        ['stock_kg', 'foto_base64'].forEach(col => {
+            try {
+                targetDb.exec(`SELECT ${col} FROM categorias_proceso LIMIT 1`);
+            } catch (_) {
+                return; // La columna ya no existe.
+            }
+            try { targetDb.run(`ALTER TABLE categorias_proceso DROP COLUMN ${col}`); } catch (_) {}
+        });
     }
 
     function validarEsquemaSQLite(targetDb) {
@@ -3669,7 +3831,7 @@
             registrarAuditoria('RESPALDO_JSON', 'Exportó archivo .json');
             guardarDBenIndexedDB();
             const payload = {
-                schema_version: 2,
+                schema_version: 3,
                 exportado_en: new Date().toISOString(),
                 device_id: getDeviceId(),
                 configuracion: tablaAObjetos('configuracion'),
@@ -3679,7 +3841,7 @@
                 asistencia: tablaAObjetos('asistencia'),
                 categorias_proceso: tablaAObjetos('categorias_proceso'),
                 produccion: tablaAObjetos('produccion'),
-                movimientos_inventario: tablaAObjetos('movimientos_inventario')
+                inventario_items: tablaAObjetos('inventario_items')
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const slug = obtenerConfigEmpresa().nombre.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'salinasys';
@@ -3707,7 +3869,7 @@
         if (!targetDb) return;
         const tablas = [
             { nombre: 'produccion', prefijo: 'PRD', cols: ['fecha', 'fecha_iso', 'categoria_id', 'cantidad_kg', 'merma_kg'] },
-            { nombre: 'movimientos_inventario', prefijo: 'MOV', cols: ['fecha', 'fecha_iso', 'categoria_id', 'tipo', 'delta_kg'] },
+            { nombre: 'inventario_items', prefijo: 'INV', cols: ['nombre', 'tipo', 'cantidad', 'unidad', 'ubicacion'] },
             { nombre: 'asistencia', prefijo: 'AST', cols: ['fecha', 'empleado_id', 'estado'] }
         ];
 
@@ -3738,20 +3900,6 @@
         });
     }
 
-    function recalcularStockDesdeKardex() {
-        if (!db) return;
-        const cats = db.exec("SELECT id FROM categorias_proceso");
-        if (!cats.length) return;
-        cats[0].values.forEach(c => {
-            const cid = Number(c[0]);
-            const movimientos = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM movimientos_inventario WHERE categoria_id = ?", [cid], 0));
-            // Sin movimientos no se toca el stock (evita borrar saldos de bases antiguas sin kardex).
-            if (!movimientos) return;
-            const saldo = Number(queryScalarFirst(db, "SELECT COALESCE(SUM(delta_kg), 0) FROM movimientos_inventario WHERE categoria_id = ?", [cid], 0));
-            db.run("UPDATE categorias_proceso SET stock_kg = ? WHERE id = ?", [saldo, cid]);
-        });
-    }
-
     function queryScalarFirst(targetDb, sql, params = [], fallback = null) {
         const stmt = targetDb.prepare(sql);
         if (params.length) stmt.bind(params);
@@ -3779,14 +3927,14 @@
             let id = queryScalarFirst(db, "SELECT id FROM categorias_proceso WHERE lower(trim(nombre)) = lower(?)", [etapa.nombre], null);
             if (id === null) {
                 const orden = Number(queryScalarFirst(db, "SELECT COALESCE(MAX(orden), 0) + 1 FROM categorias_proceso", [], i + 1));
-                db.run("INSERT INTO categorias_proceso (nombre, orden, stock_kg, activa) VALUES (?, ?, 0, 1)", [etapa.nombre, orden]);
+                db.run("INSERT INTO categorias_proceso (nombre, orden, activa) VALUES (?, ?, 1)", [etapa.nombre, orden]);
                 id = queryScalarFirst(db, "SELECT last_insert_rowid()", [], null);
             }
             return { ...etapa, id: Number(id) };
         });
     }
 
-    // Inserta 5 lotes x 4 etapas = 20 registros de producción con su kardex.
+    // Inserta 5 lotes x 4 etapas = 20 registros de producción de ejemplo.
     // Devuelve la cantidad de registros creados (0 si ya existían).
     function cargarMovimientosDemostracion(usuarioId = null) {
         if (!db) return 0;
@@ -3811,22 +3959,7 @@
                     const merma = Math.round(kgEntrada * etapa.mermaPct) / 100;
                     const kgUtil = Math.round((kgEntrada - merma) * 100) / 100;
                     const fechaVisual = `${fechaIso} ${horas[i]}`;
-                    const referencia = `Lote demo #${lote + 1} · ${etapa.nombre}`;
 
-                    if (i > 0) {
-                        const previa = etapas[i - 1];
-                        db.run("UPDATE categorias_proceso SET stock_kg = stock_kg - ? WHERE id = ?", [kgEntrada, previa.id]);
-                        db.run(
-                            "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, ?, ?, ?, 'CONSUMO_PASO', ?, ?, ?)",
-                            [`DEMO-MOV-${lote + 1}-${previa.codigo}-OUT`, fechaVisual, fechaIso, previa.id, -kgEntrada, `${referencia} (merma ${etapa.mermaPct}% al pasar)`, usuarioId]
-                        );
-                    }
-
-                    db.run("UPDATE categorias_proceso SET stock_kg = stock_kg + ? WHERE id = ?", [kgUtil, etapa.id]);
-                    db.run(
-                        "INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        [`DEMO-MOV-${lote + 1}-${etapa.codigo}-IN`, fechaVisual, fechaIso, etapa.id, i === 0 ? 'ENTRADA_PROD' : 'ENTRADA_PASO', kgUtil, referencia, usuarioId]
-                    );
                     db.run(
                         "INSERT INTO produccion (uid, fecha, fecha_iso, salina_id, categoria_id, cantidad_kg, merma_kg, foto_base64, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)",
                         [`DEMO-PRD-${lote + 1}-${etapa.codigo}`, fechaVisual, fechaIso, salinaId, etapa.id, kgUtil, merma, usuarioId]
@@ -3862,34 +3995,10 @@
             alert('No hay movimientos de ejemplo cargados.');
             return;
         }
-        if (!confirm('¿Quitar los movimientos de ejemplo? Se ajustará el stock para deshacer su efecto.')) return;
+        if (!confirm('¿Quitar los movimientos de ejemplo? Solo se borrarán esos registros de producción.')) return;
 
         db.run("BEGIN");
         try {
-            const movs = db.exec("SELECT categoria_id, delta_kg FROM movimientos_inventario WHERE uid LIKE 'DEMO-MOV-%'");
-            if (movs.length) {
-                movs[0].values.forEach(([catId, delta]) => {
-                    db.run("UPDATE categorias_proceso SET stock_kg = ROUND(stock_kg - ?, 2) WHERE id = ?", [Number(delta), Number(catId)]);
-                });
-            }
-
-            // Si algún ejemplo fue editado, sus movimientos de ajuste también se eliminan.
-            const idsDemo = db.exec("SELECT id FROM produccion WHERE uid LIKE 'DEMO-PRD-%'");
-            if (idsDemo.length) {
-                const refs = idsDemo[0].values.map(v => `Edición del registro #${Number(v[0])}`);
-                const marcas = refs.map(() => '?').join(',');
-                const ajustes = db.prepare(`SELECT categoria_id, delta_kg FROM movimientos_inventario WHERE tipo = 'AJUSTE_EDICION' AND referencia IN (${marcas})`);
-                ajustes.bind(refs);
-                const filasAjuste = [];
-                while (ajustes.step()) filasAjuste.push(ajustes.get());
-                ajustes.free();
-                filasAjuste.forEach(([catId, delta]) => {
-                    db.run("UPDATE categorias_proceso SET stock_kg = ROUND(stock_kg - ?, 2) WHERE id = ?", [Number(delta), Number(catId)]);
-                });
-                db.run(`DELETE FROM movimientos_inventario WHERE tipo = 'AJUSTE_EDICION' AND referencia IN (${marcas})`, refs);
-            }
-
-            db.run("DELETE FROM movimientos_inventario WHERE uid LIKE 'DEMO-MOV-%'");
             db.run("DELETE FROM produccion WHERE uid LIKE 'DEMO-PRD-%'");
             db.run("COMMIT");
         } catch (err) {
@@ -3898,6 +4007,83 @@
         }
         registrarAuditoria('DEMO', `Eliminó ${total} movimientos de ejemplo`);
         notificarCambio('todo', '🧪 Movimientos de ejemplo eliminados');
+    }
+
+    // ---------- Inventario ficticio de ejemplo ----------
+    const DEMO_INVENTARIO = [
+        { uid: 'DEMO-INV-01', nombre: 'Pala de mango largo', tipo: 'Herramienta', cantidad: 6, unidad: 'Unidad', ubicacion: 'Almacén', estado: 'INCORPORADO', fecha: '2025-03-12', notas: 'Mango de madera reforzado.' },
+        { uid: 'DEMO-INV-02', nombre: 'Pico de acero', tipo: 'Herramienta', cantidad: 4, unidad: 'Unidad', ubicacion: 'Almacén', estado: 'INCORPORADO', fecha: '2025-04-08', notas: 'Mango de fibra de vidrio.' },
+        { uid: 'DEMO-INV-03', nombre: 'Botas de seguridad', tipo: 'Equipo de protección (EPP)', cantidad: 12, unidad: 'Par', ubicacion: 'Línea de producción', estado: 'INCORPORADO', fecha: '2025-06-01', notas: 'Tallas 38 al 45.' },
+        { uid: 'DEMO-INV-04', nombre: 'Guantes de carnaza', tipo: 'Equipo de protección (EPP)', cantidad: 20, unidad: 'Par', ubicacion: 'Almacén', estado: 'INCORPORADO', fecha: '2025-06-01', notas: 'Uso general en campo.' },
+        { uid: 'DEMO-INV-05', nombre: 'Carretilla metálica', tipo: 'Equipo', cantidad: 3, unidad: 'Unidad', ubicacion: 'Línea de producción', estado: 'DANADO', fecha: '2024-11-20', notas: 'Una con rueda desinflada; otra con base torcida.' },
+        { uid: 'DEMO-INV-06', nombre: 'Casco de seguridad', tipo: 'Equipo de protección (EPP)', cantidad: 10, unidad: 'Unidad', ubicacion: 'Almacén', estado: 'INCORPORADO', fecha: '2025-02-15', notas: 'Color blanco, con barbiquejo.' },
+        { uid: 'DEMO-INV-07', nombre: 'Palín de madera', tipo: 'Herramienta', cantidad: 0, unidad: 'Unidad', ubicacion: 'Línea de producción', estado: 'DESINCORPORADO', fecha: '2023-08-10', notas: 'Retirado por desgaste; pendiente de reposición.' },
+        { uid: 'DEMO-INV-08', nombre: 'Rastrillo de hierro', tipo: 'Herramienta', cantidad: 2, unidad: 'Unidad', ubicacion: 'Almacén', estado: 'DANADO', fecha: '2024-05-30', notas: 'Dientes doblados.' },
+        { uid: 'DEMO-INV-09', nombre: 'Bota de goma', tipo: 'Equipo de protección (EPP)', cantidad: 8, unidad: 'Par', ubicacion: 'Línea de producción', estado: 'INCORPORADO', fecha: '2025-09-18', notas: 'Para áreas húmedas.' },
+        { uid: 'DEMO-INV-10', nombre: 'Manguera de 2 pulgadas', tipo: 'Equipo', cantidad: 4, unidad: 'Unidad', ubicacion: 'Almacén', estado: 'INCORPORADO', fecha: '2025-10-05', notas: 'Rollos de 20 metros.' },
+        { uid: 'DEMO-INV-11', nombre: 'Lámpara para casco', tipo: 'Equipo', cantidad: 8, unidad: 'Unidad', ubicacion: 'Almacén', estado: 'DANADO', fecha: '2024-12-02', notas: 'Tres no encienden; revisar baterías.' },
+        { uid: 'DEMO-INV-12', nombre: 'Cinta métrica 5 m', tipo: 'Herramienta', cantidad: 3, unidad: 'Unidad', ubicacion: 'Oficina', estado: 'INCORPORADO', fecha: '2026-01-15', notas: 'Para medición de lotes.' }
+    ];
+
+    function cargarInventarioDemostracion() {
+        if (!db) return 0;
+        let creados = 0;
+        db.run("BEGIN");
+        try {
+            DEMO_INVENTARIO.forEach(it => {
+                const existe = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM inventario_items WHERE uid = ?", [it.uid], 0));
+                if (existe) return;
+                db.run(
+                    "INSERT INTO inventario_items (uid, nombre, tipo, cantidad, unidad, ubicacion, estado, fecha_incorporacion, notas, activa, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                    [it.uid, it.nombre, it.tipo, it.cantidad, it.unidad, it.ubicacion, it.estado, it.fecha, it.notas || null, it.fecha]
+                );
+                creados++;
+            });
+            db.run("COMMIT");
+        } catch (err) {
+            db.run("ROLLBACK");
+            throw err;
+        }
+        return creados;
+    }
+
+    function insertarInventarioDemoDesdeUI() {
+        if (!db) return;
+        const n = cargarInventarioDemostracion();
+        if (!n) {
+            alert('El inventario de ejemplo ya está cargado.');
+            return;
+        }
+        registrarAuditoria('DEMO_INVENTARIO', `Cargó ${n} instrumento(s) de ejemplo`);
+        notificarCambio('inventario', `🧪 ${n} instrumento(s) de ejemplo cargados`);
+    }
+
+    function borrarInventarioDemoDesdeUI() {
+        if (!db) return;
+        const total = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM inventario_items WHERE uid LIKE 'DEMO-INV-%'", [], 0));
+        if (!total) {
+            alert('No hay inventario de ejemplo cargado.');
+            return;
+        }
+        if (!confirm(`¿Quitar ${total} instrumento(s) de ejemplo? Solo se borrarán los ficticios.`)) return;
+        db.run("DELETE FROM inventario_items WHERE uid LIKE 'DEMO-INV-%'");
+        registrarAuditoria('DEMO_INVENTARIO', `Eliminó ${total} instrumento(s) de ejemplo`);
+        notificarCambio('inventario', '🧪 Inventario de ejemplo eliminado');
+    }
+
+    // Si el inventario está vacío, carga una sola vez el inventario ficticio.
+    function asegurarInventarioDemoInicial() {
+        if (!db) return 0;
+        if (localStorage.getItem('salinasys_inv_demo_v1') === '1') return 0;
+
+        const total = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM inventario_items", [], 0));
+        const demo = Number(queryScalarFirst(db, "SELECT COUNT(*) FROM inventario_items WHERE uid LIKE 'DEMO-INV-%'", [], 0));
+        let creados = 0;
+        if (total === 0 || demo > 0) {
+            creados = cargarInventarioDemostracion();
+        }
+        localStorage.setItem('salinasys_inv_demo_v1', '1');
+        return creados;
     }
 
     function textoFechaAIso(fecha) {
@@ -3941,8 +4127,16 @@
         ));
 
         lista(json.categorias_proceso).forEach(r => insertar(
-            "INSERT OR IGNORE INTO categorias_proceso (id, nombre, orden, stock_kg, foto_base64, activa) VALUES (?,?,?,?,?,?)",
-            [Number(r.id) || null, r.nombre || 'Categoría', r.orden || Number(r.id) || 99, r.stock_kg || 0, r.foto_base64 || null, r.activa ?? 1]
+            "INSERT OR IGNORE INTO categorias_proceso (id, nombre, orden, activa) VALUES (?,?,?,?)",
+            [Number(r.id) || null, r.nombre || 'Categoría', r.orden || Number(r.id) || 99, r.activa ?? 1]
+        ));
+
+        lista(json.inventario_items).forEach((r, i) => insertar(
+            "INSERT OR IGNORE INTO inventario_items (uid, nombre, tipo, cantidad, unidad, ubicacion, foto_base64, notas, estado, fecha_incorporacion, activa, creado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            [r.uid || `JSON-INV-${i}-${r.nombre}`, r.nombre || 'Instrumento', r.tipo || 'Herramienta',
+             Number(r.cantidad) || 0, r.unidad || 'Unidad', r.ubicacion || 'Almacén',
+             r.foto_base64 || null, r.notas || null, r.estado || 'INCORPORADO',
+             r.fecha_incorporacion || r.creado || hoyISO(), r.activa ?? 1, r.creado || hoyISO()]
         ));
 
         lista(json.asistencia).forEach((r, i) => insertar(
@@ -3958,20 +4152,22 @@
              Number(r.cantidad_kg) || 0, r.merma_kg || 0, r.foto_base64 || null, r.usuario_id ?? null]
         ));
 
-        lista(json.movimientos_inventario).forEach((r, i) => insertar(
-            "INSERT OR IGNORE INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?,?,?,?,?,?,?,?)",
-            [r.uid || `JSON-MOV-${i}-${r.fecha}-${r.categoria_id}-${r.delta_kg}`, r.fecha || hoyISO(),
-             r.fecha_iso || textoFechaAIso(r.fecha), Number(r.categoria_id) || null, r.tipo || 'MOV',
-             Number(r.delta_kg) || 0, r.referencia || '', r.usuario_id ?? null]
-        ));
-
         if (omitidos) console.warn(`Respaldo JSON: ${omitidos} registro(s) omitido(s) por datos inválidos.`);
         return tempDb;
     }
 
+    function tablaExiste(targetDb, nombre) {
+        try {
+            const res = targetDb.exec(`SELECT name FROM sqlite_master WHERE type='table' AND name='${nombre}'`);
+            return !!(res.length && res[0].values.length);
+        } catch (_) {
+            return false;
+        }
+    }
+
     // Consolida la base de origen dentro de la base local, remapeando IDs por nombre/cédula.
     function fusionarRespaldo(fuenteDb) {
-        const resumen = { produccion: 0, movimientos: 0, asistencia: 0, omitidos: 0 };
+        const resumen = { produccion: 0, inventario: 0, asistencia: 0, omitidos: 0 };
 
         asegurarEsquemaActualizado(false);
         asegurarUidEnTablas(db);
@@ -3999,29 +4195,18 @@
 
         // --- Categorías ---
         const catMap = new Map();
-        const srcCats = fuenteDb.exec("SELECT id, nombre, orden, foto_base64, COALESCE(activa, 1) FROM categorias_proceso");
+        const srcCats = fuenteDb.exec("SELECT id, nombre, orden, COALESCE(activa, 1) FROM categorias_proceso");
         if (srcCats.length) {
             srcCats[0].values.forEach(c => {
                 const srcId = Number(c[0]);
                 const nombre = String(c[1] || 'Categoría').trim() || 'Categoría';
-                let existente = null;
-                const stmt = db.prepare("SELECT id, foto_base64 FROM categorias_proceso WHERE lower(nombre) = lower(?)");
-                stmt.bind([nombre]);
-                if (stmt.step()) existente = Array.from(stmt.get());
-                stmt.free();
-
-                let dstId;
-                if (existente) {
-                    dstId = Number(existente[0]);
-                    if (!existente[1] && c[3]) {
-                        db.run("UPDATE categorias_proceso SET foto_base64 = ? WHERE id = ?", [c[3], dstId]);
-                    }
-                } else {
-                    db.run("INSERT INTO categorias_proceso (nombre, orden, stock_kg, foto_base64, activa) VALUES (?, ?, 0, ?, ?)",
-                        [nombre, Number(c[2]) || 99, c[3] || null, Number(c[4]) === 0 ? 0 : 1]);
+                let dstId = unico("SELECT id FROM categorias_proceso WHERE lower(nombre) = lower(?)", [nombre]);
+                if (dstId === null) {
+                    db.run("INSERT INTO categorias_proceso (nombre, orden, activa) VALUES (?, ?, ?)",
+                        [nombre, Number(c[2]) || 99, Number(c[3]) === 0 ? 0 : 1]);
                     dstId = Number(unico("SELECT last_insert_rowid()"));
                 }
-                catMap.set(srcId, dstId);
+                catMap.set(srcId, Number(dstId));
             });
         }
         const mapCatId = (id) => catMap.has(Number(id)) ? catMap.get(Number(id)) : null;
@@ -4064,9 +4249,9 @@
         const resUidsProd = db.exec("SELECT uid FROM produccion WHERE uid IS NOT NULL");
         if (resUidsProd.length) resUidsProd[0].values.forEach(r => uidsProd.add(String(r[0])));
 
-        const uidsMov = new Set();
-        const resUidsMov = db.exec("SELECT uid FROM movimientos_inventario WHERE uid IS NOT NULL");
-        if (resUidsMov.length) resUidsMov[0].values.forEach(r => uidsMov.add(String(r[0])));
+        const uidsItems = new Set();
+        const resUidsItems = db.exec("SELECT uid FROM inventario_items WHERE uid IS NOT NULL");
+        if (resUidsItems.length) resUidsItems[0].values.forEach(r => uidsItems.add(String(r[0])));
 
         const uidsAst = new Set();
         const resUidsAst = db.exec("SELECT uid FROM asistencia WHERE uid IS NOT NULL");
@@ -4089,21 +4274,32 @@
             });
         }
 
-        // --- Movimientos de inventario ---
-        const srcMov = fuenteDb.exec("SELECT uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id FROM movimientos_inventario");
-        if (srcMov.length) {
-            srcMov[0].values.forEach(m => {
-                const uid = String(m[0] || '');
-                const catId = mapCatId(m[3]);
-                if (!uid || catId === null || m[5] === null || m[5] === undefined) { resumen.omitidos++; return; }
-                if (uidsMov.has(uid)) return;
-                const fecha = String(m[1] || '');
-                db.run("INSERT INTO movimientos_inventario (uid, fecha, fecha_iso, categoria_id, tipo, delta_kg, referencia, usuario_id) VALUES (?,?,?,?,?,?,?,?)",
-                    [uid, fecha || hoyISO(), m[2] || textoFechaAIso(fecha), catId, m[4] || 'MOV',
-                     Number(m[5]) || 0, m[6] || '', mapUserId(m[7])]);
-                uidsMov.add(uid);
-                resumen.movimientos++;
-            });
+        // --- Instrumentos de inventario ---
+        if (tablaExiste(fuenteDb, 'inventario_items')) {
+            const srcItems = fuenteDb.exec("SELECT uid, nombre, tipo, cantidad, unidad, ubicacion, foto_base64, notas, COALESCE(estado, 'INCORPORADO'), fecha_incorporacion, COALESCE(activa, 1), creado FROM inventario_items");
+            if (srcItems.length) {
+                srcItems[0].values.forEach(it => {
+                    const nombre = String(it[1] || '').trim();
+                    if (!nombre) { resumen.omitidos++; return; }
+                    const uid = String(it[0] || `LEG-INV-${hashLegado([nombre, it[2], it[4], it[5]])}`);
+                    if (uidsItems.has(uid)) return;
+
+                    const existente = unico(
+                        "SELECT id FROM inventario_items WHERE lower(nombre) = lower(?) AND lower(COALESCE(tipo, '')) = lower(?)",
+                        [nombre, String(it[2] || '')]
+                    );
+                    if (existente !== null) { resumen.omitidos++; return; }
+
+                    db.run(
+                        "INSERT INTO inventario_items (uid, nombre, tipo, cantidad, unidad, ubicacion, foto_base64, notas, estado, fecha_incorporacion, activa, creado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                        [uid, nombre, it[2] || 'Herramienta', Number(it[3]) || 0, it[4] || 'Unidad',
+                         it[5] || 'Almacén', it[6] || null, it[7] || null, it[8] || 'INCORPORADO',
+                         it[9] || it[11] || hoyISO(), Number(it[10]) === 0 ? 0 : 1, it[11] || hoyISO()]
+                    );
+                    uidsItems.add(uid);
+                    resumen.inventario++;
+                });
+            }
         }
 
         // --- Asistencia ---
@@ -4121,7 +4317,6 @@
             });
         }
 
-        recalcularStockDesdeKardex();
         return resumen;
     }
 
@@ -4217,9 +4412,9 @@
                 }
             } else {
                 const resumen = fusionarRespaldo(fuenteDb);
-                registrarAuditoria('CONSOLIDAR', `Fusionó ${file.name} (+${resumen.produccion} producción, +${resumen.movimientos} inventario, +${resumen.asistencia} asistencia)`);
+                registrarAuditoria('CONSOLIDAR', `Fusionó ${file.name} (+${resumen.produccion} producción, +${resumen.inventario} instrumentos, +${resumen.asistencia} asistencia)`);
                 const detalleOmitidos = resumen.omitidos ? ` • ${resumen.omitidos} omitidos` : '';
-                notificarCambio('todo', `🔗 Consolidado: +${resumen.produccion} prod, +${resumen.movimientos} inv, +${resumen.asistencia} asist.${detalleOmitidos}`);
+                notificarCambio('todo', `🔗 Consolidado: +${resumen.produccion} prod, +${resumen.inventario} instrumentos, +${resumen.asistencia} asist.${detalleOmitidos}`);
             }
         } catch (err) {
             alert('❌ Error al procesar el archivo: ' + (err && err.message ? err.message : String(err)));

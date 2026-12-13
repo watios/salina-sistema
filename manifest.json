@@ -1,7 +1,7 @@
 {
   "name": "SalinaSys - Control de Producción",
   "short_name": "SalinaSys",
-  "version": "2.4.1",
+  "version": "2.5.2",
   "description": "Sistema Offline de Producción por Salina, Fotos, Mermas, Estadísticas, Inventario, Asistencia y Respaldos",
   "start_url": "./index.html",
   "display": "standalone",

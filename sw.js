@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salinasys-pwa-v21';
+const CACHE_NAME = 'salinasys-pwa-v25';
 const ASSETS = [
   './',
   './index.html',
