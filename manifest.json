@@ -1,0 +1,18 @@
+{
+  "name": "SalinaSys - Control de Producción",
+  "short_name": "SalinaSys",
+  "version": "2.4.1",
+  "description": "Sistema Offline de Producción por Salina, Fotos, Mermas, Estadísticas, Inventario, Asistencia y Respaldos",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./logo-sal.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
