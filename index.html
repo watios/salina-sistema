@@ -341,18 +341,34 @@
         .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
 
         /* Asistencia */
-        .worker-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); gap: 8px; }
-        .worker-item:last-child { border-bottom: none; }
-        .worker-info strong { display: block; font-size: 0.92rem; }
-        .worker-info small { color: var(--muted); font-size: 0.78rem; }
-        .att-actions { display: flex; gap: 6px; }
-        .att-btn {
-            border: 1px solid var(--border); background: var(--card-alt); color: var(--text);
-            padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 0.8rem; cursor: pointer;
+        .att-row {
+            display: flex; align-items: flex-start; gap: 10px; padding: 11px 0;
+            border-bottom: 1px solid var(--border);
         }
-        .att-btn.active-P { background: var(--success); color: white; border-color: var(--success); }
-        .att-btn.active-F { background: var(--danger); color: white; border-color: var(--danger); }
-        .att-btn.active-R { background: var(--warning); color: white; border-color: var(--warning); }
+        .att-row:last-child { border-bottom: none; }
+        .att-check-wrap { display: flex; align-items: center; padding-top: 10px; flex-shrink: 0; }
+        .att-check { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; }
+        .att-avatar {
+            width: 46px; height: 46px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+            background: var(--card-alt); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; color: var(--primary); font-size: 0.86rem; cursor: pointer;
+        }
+        .att-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .att-main { flex: 1 1 auto; min-width: 0; }
+        .att-main strong { display: block; font-size: 0.92rem; }
+        .att-main small { color: var(--muted); font-size: 0.76rem; display: block; }
+        .att-note {
+            width: 100%; margin-top: 6px; padding: 7px 9px; border: 1px solid var(--border);
+            border-radius: 8px; background: var(--input-bg); color: var(--text); font-size: 0.82rem;
+        }
+        .att-side { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+        .att-side .btn { width: auto; }
+        @media (max-width: 580px) {
+            .att-row { gap: 7px; }
+            .att-avatar { width: 40px; height: 40px; }
+            .att-side .btn { padding: 5px 7px; font-size: 0.72rem; }
+        }
 
         /* Tablas */
         .table-wrap { overflow-x: auto; }
@@ -872,14 +888,48 @@
         <!-- VISTA 4: CONTROL DE ASISTENCIA -->
         <div id="view-asistencia" class="view">
             <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap:8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap:8px; flex-wrap:wrap;">
                     <h3 style="margin:0;">👷 Asistencia Diaria</h3>
                     <input type="date" id="fecha-asistencia" style="padding: 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text);" onchange="cargarAsistencia()">
                 </div>
                 <p style="font-size: 0.78rem; color: var(--muted); margin-top: 0;">
-                    <strong>P:</strong> Presente | <strong>F:</strong> Falta | <strong>R:</strong> Permiso/Reposo
+                    Marca con ✓ a las personas que asistieron. Las que no marques quedarán como ausentes.
                 </p>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                    <span id="att-resumen" class="modal-sub" style="margin:0;">Cargando asistencia…</span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="marcarTodosAsistencia(true)">✓ Marcar todos</button>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="marcarTodosAsistencia(false)">Limpiar</button>
+                    </div>
+                </div>
                 <div id="lista-asistencia"></div>
+                <datalist id="att-motivos">
+                    <option value="Enfermo"></option>
+                    <option value="Permiso"></option>
+                    <option value="Reposo médico"></option>
+                    <option value="Vacaciones"></option>
+                    <option value="Falta injustificada"></option>
+                    <option value="Otro"></option>
+                </datalist>
+                <button type="button" class="btn btn-success" style="margin-top:12px;" onclick="guardarAsistenciaDia()">💾 Guardar asistencia del día</button>
+            </div>
+
+            <div class="card">
+                <h3>📄 Reporte de Asistencia por Rango</h3>
+                <p style="font-size: 0.8rem; color: var(--muted); margin-top:0;">
+                    Indica los días asistidos por cada persona entre dos fechas, incluyendo su foto y las notas de inasistencia.
+                </p>
+                <div class="row-2">
+                    <div class="form-group">
+                        <label>Fecha de inicio</label>
+                        <input type="date" id="rep-asist-inicio">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha final</label>
+                        <input type="date" id="rep-asist-fin">
+                    </div>
+                </div>
+                <button class="btn btn-outline" onclick="generarPDFAsistencia()">📄 Generar PDF de asistencia</button>
             </div>
 
             <div class="card" id="card-nuevo-empleado">
@@ -888,9 +938,30 @@
                     <input type="text" id="emp-cedula" placeholder="Cédula" required style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text);">
                     <input type="text" id="emp-nombre" placeholder="Nombre y Apellido" required style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text);">
                     <input type="text" id="emp-cargo" placeholder="Cargo (Ej: Cosechador, Operador)" required style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text);">
+                    <div class="photo-box" style="margin-bottom:0;">
+                        <label style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:6px; color:var(--muted);">
+                            📷 Foto de la persona (opcional)
+                        </label>
+                        <input type="file" id="emp-nuevo-foto-input" accept="image/*" capture="environment" style="display:none;" onchange="manejarFotoNuevoEmpleado(event)">
+                        <div class="photo-actions">
+                            <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('emp-nuevo-foto-input').click()">
+                                📸 Tomar / Adjuntar Foto
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger" id="btn-quitar-foto-emp" style="display:none;" onclick="quitarFotoNuevoEmpleado()">
+                                ✕ Quitar foto
+                            </button>
+                            <span id="emp-nuevo-foto-info" style="font-size:0.78rem; color:var(--muted);">Sin foto</span>
+                        </div>
+                        <div class="photo-preview-wrap" id="emp-nuevo-foto-preview-wrap">
+                            <img id="emp-nuevo-foto-preview" src="" alt="Vista previa">
+                        </div>
+                    </div>
                     <button type="submit" class="btn btn-success">Agregar a Nómina</button>
                 </form>
             </div>
+
+            <!-- Input oculto para cambiar la foto de un trabajador existente -->
+            <input type="file" id="emp-foto-input" accept="image/*" capture="environment" style="display:none;" onchange="manejarFotoEmpleadoSeleccionada(event)">
         </div>
 
         <!-- VISTA 5: CONFIGURACIÓN -->
@@ -1008,6 +1079,9 @@
 
             <div class="card">
                 <h3>💾 Respaldo y Consolidación</h3>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;">
+                    Ambos respaldos incluyen las fotos de producción, inventario y personas, además de las notas de asistencia.
+                </p>
                 <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;" id="info-ultimo-respaldo">
                     Estado de respaldo: Verificando...
                 </p>
@@ -1101,6 +1175,8 @@
     let autoLockTimer = null;
     let fotoAdjuntaBase64 = null;
     let fotoItemPendienteBase64 = null;
+    let fotoEmpleadoPendienteId = null;
+    let fotoNuevoEmpleadoBase64 = null;
     const valoresPreviosKPI = {};
     const PALETA_COLORES = ['#0284c7', '#0ea5e9', '#d97706', '#16a34a', '#7c3aed', '#db2777', '#0d9488'];
     const STATS_PAGE_SIZE = 10;
@@ -1304,6 +1380,84 @@
         document.getElementById('photo-modal-img').src = '';
     }
 
+    // --- FOTOS DE EMPLEADOS (ASISTENCIA) ---
+    function inicialesEmpleado(nombre) {
+        const partes = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+        if (!partes.length) return '?';
+        return ((partes[0][0] || '') + (partes[1] ? partes[1][0] : '')).toUpperCase();
+    }
+
+    async function manejarFotoNuevoEmpleado(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+            const dataUrl = await comprimirImagenFile(file);
+            fotoNuevoEmpleadoBase64 = dataUrl;
+            document.getElementById('emp-nuevo-foto-preview').src = dataUrl;
+            document.getElementById('emp-nuevo-foto-preview-wrap').style.display = 'block';
+            document.getElementById('btn-quitar-foto-emp').style.display = 'inline-block';
+            const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+            document.getElementById('emp-nuevo-foto-info').innerText = `Foto lista (~${kb} KB)`;
+        } catch (err) {
+            alert('❌ ' + err.message);
+        }
+        event.target.value = '';
+    }
+
+    function quitarFotoNuevoEmpleado() {
+        fotoNuevoEmpleadoBase64 = null;
+        const input = document.getElementById('emp-nuevo-foto-input');
+        if (input) input.value = '';
+        document.getElementById('emp-nuevo-foto-preview').src = '';
+        document.getElementById('emp-nuevo-foto-preview-wrap').style.display = 'none';
+        document.getElementById('btn-quitar-foto-emp').style.display = 'none';
+        document.getElementById('emp-nuevo-foto-info').innerText = 'Sin foto';
+    }
+
+    function solicitarFotoEmpleado(empId) {
+        fotoEmpleadoPendienteId = Number(empId);
+        const input = document.getElementById('emp-foto-input');
+        input.value = '';
+        input.click();
+    }
+
+    async function manejarFotoEmpleadoSeleccionada(event) {
+        const file = event.target.files[0];
+        const empId = fotoEmpleadoPendienteId;
+        fotoEmpleadoPendienteId = null;
+        if (!file || !empId || !db) return;
+        try {
+            const dataUrl = await comprimirImagenFile(file);
+            db.run("UPDATE empleados SET foto_base64 = ? WHERE id = ?", [dataUrl, empId]);
+            const nombre = queryScalarFirst(db, "SELECT nombre FROM empleados WHERE id = ?", [empId], `Empleado #${empId}`);
+            registrarAuditoria('FOTO_EMPLEADO', `Actualizó foto de "${nombre}"`);
+            notificarCambio('asistencia', `📷 Foto guardada en "${nombre}"`);
+        } catch (err) {
+            alert('❌ ' + err.message);
+        }
+        event.target.value = '';
+    }
+
+    function quitarFotoEmpleado(empId) {
+        if (!db) return;
+        const id = Number(empId);
+        const nombre = queryScalarFirst(db, "SELECT nombre FROM empleados WHERE id = ?", [id], `Empleado #${id}`);
+        if (!confirm(`¿Quitar la foto de "${nombre}"?`)) return;
+        db.run("UPDATE empleados SET foto_base64 = NULL WHERE id = ?", [id]);
+        registrarAuditoria('FOTO_EMPLEADO', `Eliminó foto de "${nombre}"`);
+        notificarCambio('asistencia', `🗑️ Foto eliminada de "${nombre}"`);
+    }
+
+    function verFotoEmpleado(empId) {
+        if (!db) return;
+        const res = db.exec(`SELECT foto_base64, nombre, cedula, cargo FROM empleados WHERE id = ${Number(empId)}`);
+        if (!res.length || !res[0].values.length || !res[0].values[0][0]) return;
+        const [b64, nombre, cedula, cargo] = res[0].values[0];
+        document.getElementById('photo-modal-img').src = b64;
+        document.getElementById('photo-modal-caption').innerText = `${nombre} • ${cedula} • ${cargo}`;
+        document.getElementById('photo-modal').classList.add('open');
+    }
+
     const StoreEvents = new EventTarget();
     function notificarCambio(canal, mensajeToast = null) {
         guardarDBenIndexedDB();
@@ -1370,9 +1524,11 @@
     }
 
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').then(reg => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
             swRegistration = reg;
             if (reg.waiting) mostrarBannerActualizacion();
+            // Fuerza una comprobación de actualización al abrir la app.
+            reg.update().catch(() => {});
             reg.addEventListener('updatefound', () => {
                 const nw = reg.installing;
                 if (!nw) return;
@@ -1383,6 +1539,11 @@
                 });
             });
         }).catch(() => {});
+
+        // Al volver a la app (móvil/PWA), comprueba si hay una versión nueva.
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && swRegistration) swRegistration.update().catch(() => {});
+        });
 
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -1653,6 +1814,7 @@
                 cedula TEXT NOT NULL,
                 nombre TEXT NOT NULL,
                 cargo TEXT NOT NULL,
+                foto_base64 TEXT,
                 activo INTEGER DEFAULT 1
             );
             CREATE TABLE asistencia (
@@ -1662,7 +1824,8 @@
                 empleado_id INTEGER NOT NULL,
                 hora TEXT NOT NULL,
                 estado TEXT NOT NULL,
-                usuario_id INTEGER
+                usuario_id INTEGER,
+                nota TEXT
             );
             CREATE TABLE categorias_proceso (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2538,7 +2701,7 @@
                 c.nombre,
                 COALESCE(SUM(p.cantidad_kg), 0),
                 COALESCE(SUM(p.merma_kg), 0),
-                COALESCE((SELECT COUNT(*) FROM asistencia a WHERE a.fecha = p.fecha_iso AND a.estado = 'PRESENTE'), 0)
+                COALESCE((SELECT COUNT(DISTINCT a.empleado_id) FROM asistencia a WHERE a.fecha = p.fecha_iso AND a.estado = 'PRESENTE'), 0)
             FROM produccion p
             JOIN categorias_proceso c ON p.categoria_id = c.id
             LEFT JOIN salinas s ON p.salina_id = s.id
@@ -3010,7 +3173,7 @@
         const stmtDiario = db.prepare(`
             SELECT p.fecha_iso, COALESCE(s.nombre, 'Salina Principal'), c.nombre,
                    COALESCE(SUM(p.cantidad_kg), 0), COALESCE(SUM(p.merma_kg), 0),
-                   COALESCE((SELECT COUNT(*) FROM asistencia a WHERE a.fecha = p.fecha_iso AND a.estado = 'PRESENTE'), 0)
+                   COALESCE((SELECT COUNT(DISTINCT a.empleado_id) FROM asistencia a WHERE a.fecha = p.fecha_iso AND a.estado = 'PRESENTE'), 0)
             FROM produccion p
             JOIN categorias_proceso c ON p.categoria_id = c.id
             LEFT JOIN salinas s ON p.salina_id = s.id
@@ -3504,57 +3667,317 @@
         }
     });
 
-    function cargarAsistencia() {
-        const fecha = document.getElementById('fecha-asistencia').value;
-        const emps = db.exec("SELECT id, cedula, nombre, cargo FROM empleados WHERE activo = 1");
-        const cont = document.getElementById('lista-asistencia');
-        cont.innerHTML = '';
-        if (!emps.length) return;
+    function inicializarFechasAsistencia() {
+        const hoy = hoyISO();
+        const fAsist = document.getElementById('fecha-asistencia');
+        if (fAsist && !fAsist.value) fAsist.value = hoy;
+        const ini = document.getElementById('rep-asist-inicio');
+        const fin = document.getElementById('rep-asist-fin');
+        if (ini && !ini.value) ini.value = hoy.slice(0, 8) + '01';
+        if (fin && !fin.value) fin.value = hoy;
+    }
 
-        emps[0].values.forEach(emp => {
-            const empId = emp[0];
-            let est = '', hora = '';
-            const stmt = db.prepare("SELECT estado, hora FROM asistencia WHERE empleado_id = ? AND fecha = ? ORDER BY id DESC LIMIT 1");
+    function cargarAsistencia() {
+        if (!db) return;
+        inicializarFechasAsistencia();
+        const fecha = document.getElementById('fecha-asistencia').value || hoyISO();
+        const emps = db.exec("SELECT id, cedula, nombre, cargo, foto_base64 FROM empleados WHERE activo = 1 ORDER BY nombre COLLATE NOCASE ASC");
+        const cont = document.getElementById('lista-asistencia');
+        const resumen = document.getElementById('att-resumen');
+        cont.innerHTML = '';
+
+        if (!emps.length || !emps[0].values.length) {
+            if (resumen) resumen.textContent = 'No hay trabajadores registrados. Usa “Registrar Trabajador”.';
+            return;
+        }
+
+        const filas = emps[0].values.map(emp => {
+            const empId = Number(emp[0]);
+            const foto = emp[4];
+            let presente = false;
+            let nota = '';
+
+            const stmt = db.prepare("SELECT estado, COALESCE(nota, '') FROM asistencia WHERE empleado_id = ? AND fecha = ? ORDER BY id DESC LIMIT 1");
             stmt.bind([empId, fecha]);
             if (stmt.step()) {
                 const fila = stmt.get();
-                est = fila[0];
-                hora = ` • ${fila[1]}`;
+                presente = String(fila[0]) === 'PRESENTE';
+                nota = String(fila[1] || '');
             }
             stmt.free();
-            cont.innerHTML += `
-                <div class="worker-item">
-                    <div class="worker-info">
-                        <strong>${emp[2]}</strong>
-                        <small>${emp[1]} • ${emp[3]}${hora}</small>
-                    </div>
-                    <div class="att-actions">
-                        <button class="att-btn ${est === 'PRESENTE' ? 'active-P' : ''}" onclick="marcarAsistencia(${empId}, 'PRESENTE')">P</button>
-                        <button class="att-btn ${est === 'FALTA' ? 'active-F' : ''}" onclick="marcarAsistencia(${empId}, 'FALTA')">F</button>
-                        <button class="att-btn ${est === 'PERMISO' ? 'active-R' : ''}" onclick="marcarAsistencia(${empId}, 'PERMISO')">R</button>
-                    </div>
-                </div>`;
+
+            const avatar = foto
+                ? `<div class="att-avatar" title="Ver foto" onclick="verFotoEmpleado(${empId})"><img src="${foto}" alt="Foto ${escaparHtml(emp[2])}"></div>`
+                : `<div class="att-avatar" title="Agregar foto" onclick="solicitarFotoEmpleado(${empId})">${escaparHtml(inicialesEmpleado(emp[2]))}</div>`;
+            const btnQuitar = foto
+                ? `<button type="button" class="btn btn-sm btn-danger" title="Quitar foto" onclick="quitarFotoEmpleado(${empId})">✕</button>`
+                : '';
+
+            return `<div class="att-row" data-emp="${empId}">
+                <label class="att-check-wrap" title="Marcar asistencia">
+                    <input type="checkbox" class="att-check" ${presente ? 'checked' : ''} onchange="actualizarResumenAsistencia()">
+                </label>
+                ${avatar}
+                <div class="att-main">
+                    <strong>${escaparHtml(emp[2])}</strong>
+                    <small>${escaparHtml(emp[1])} • ${escaparHtml(emp[3])}</small>
+                    <input type="text" class="att-note" list="att-motivos" maxlength="120" placeholder="Nota de inasistencia (enfermo, permiso, reposo…)" value="${escaparHtml(nota)}">
+                </div>
+                <div class="att-side">
+                    <button type="button" class="btn btn-sm btn-outline" title="Cambiar foto" onclick="solicitarFotoEmpleado(${empId})">📷</button>
+                    ${btnQuitar}
+                </div>
+            </div>`;
         });
+
+        cont.innerHTML = filas.join('');
+        actualizarResumenAsistencia();
     }
 
-    function marcarAsistencia(empId, estado) {
+    function actualizarResumenAsistencia() {
+        const total = document.querySelectorAll('#lista-asistencia .att-row').length;
+        const presentes = document.querySelectorAll('#lista-asistencia .att-check:checked').length;
+        const el = document.getElementById('att-resumen');
+        if (el) el.textContent = `${presentes} de ${total} marcados como presentes.`;
+    }
+
+    function marcarTodosAsistencia(presente) {
+        document.querySelectorAll('#lista-asistencia .att-check').forEach(ch => { ch.checked = !!presente; });
+        actualizarResumenAsistencia();
+    }
+
+    function guardarAsistenciaDia() {
+        if (!db) return;
         const fecha = document.getElementById('fecha-asistencia').value;
+        if (!fecha) {
+            alert('Selecciona una fecha.');
+            return;
+        }
+        const filas = [...document.querySelectorAll('#lista-asistencia .att-row')].map(row => ({
+            empId: Number(row.dataset.emp),
+            presente: !!row.querySelector('.att-check').checked,
+            nota: row.querySelector('.att-note').value.trim()
+        }));
+        if (!filas.length) {
+            alert('No hay trabajadores para guardar.');
+            return;
+        }
+
         const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        db.run("DELETE FROM asistencia WHERE empleado_id = ? AND fecha = ?", [empId, fecha]);
-        db.run("INSERT INTO asistencia (uid, fecha, empleado_id, hora, estado, usuario_id) VALUES (?, ?, ?, ?, ?, ?)",
-            [generarUid('AST'), fecha, empId, hora, estado, currentUser.id]);
-        registrarAuditoria('ASISTENCIA', `Empleado #${empId}: ${estado} (${fecha})`);
-        notificarCambio('asistencia');
+        const usuarioId = currentUser ? currentUser.id : null;
+
+        db.run("BEGIN");
+        try {
+            filas.forEach(f => {
+                db.run("DELETE FROM asistencia WHERE empleado_id = ? AND fecha = ?", [f.empId, fecha]);
+                db.run(
+                    "INSERT INTO asistencia (uid, fecha, empleado_id, hora, estado, usuario_id, nota) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    [generarUid('AST'), fecha, f.empId, hora, f.presente ? 'PRESENTE' : 'AUSENTE', usuarioId, f.nota || null]
+                );
+            });
+            db.run("COMMIT");
+        } catch (err) {
+            db.run("ROLLBACK");
+            alert('No se pudo guardar la asistencia: ' + (err && err.message ? err.message : String(err)));
+            return;
+        }
+
+        const presentes = filas.filter(f => f.presente).length;
+        registrarAuditoria('ASISTENCIA', `Asistencia ${fecha}: ${presentes} presente(s), ${filas.length - presentes} ausente(s)`);
+        notificarCambio('asistencia', `✅ Asistencia guardada: ${presentes} presente(s)`);
+    }
+
+    function formatoImagenDataUrl(dataUrl) {
+        const m = /^data:image\/(png|jpe?g|webp)/i.exec(String(dataUrl || ''));
+        if (!m) return 'JPEG';
+        const tipo = m[1].toLowerCase();
+        if (tipo === 'png') return 'PNG';
+        if (tipo === 'webp') return 'WEBP';
+        return 'JPEG';
+    }
+
+    function generarPDFAsistencia() {
+        if (!db) return;
+        const fIni = document.getElementById('rep-asist-inicio').value;
+        const fFin = document.getElementById('rep-asist-fin').value;
+        if (!fIni || !fFin) {
+            alert('Selecciona la fecha de inicio y la fecha final.');
+            return;
+        }
+        if (fIni > fFin) {
+            alert('La fecha de inicio no puede ser mayor que la fecha final.');
+            return;
+        }
+
+        const JsPDF = window.jspdf && window.jspdf.jsPDF;
+        if (!JsPDF) {
+            alert('La librería para generar PDF no está disponible en este momento. Conéctate una vez a internet para cargarla.');
+            return;
+        }
+
+        try {
+            const doc = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            if (typeof doc.autoTable !== 'function') throw new Error('AutoTable no disponible');
+
+            const cfg = obtenerConfigEmpresa();
+            doc.setProperties({
+                title: 'Reporte de Asistencia',
+                subject: `Rango ${fIni} a ${fFin}`,
+                author: cfg.nombre || 'SalinaSys',
+                creator: 'SalinaSys PWA'
+            });
+
+            const margen = 12;
+            const ancho = doc.internal.pageSize.getWidth();
+            const alto = doc.internal.pageSize.getHeight();
+            const diasRango = Math.floor((Date.parse(fFin + 'T00:00:00Z') - Date.parse(fIni + 'T00:00:00Z')) / 86400000) + 1;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(14);
+            doc.setTextColor(15, 23, 42);
+            doc.text(cfg.nombre || NOMBRE_EMPRESA_POR_DEFECTO, margen, 14);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(71, 85, 105);
+            if (cfg.rif) doc.text(`RIF: ${cfg.rif}`, margen, 19);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.setTextColor(15, 23, 42);
+            doc.text('Reporte de Asistencia', margen, 28);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`Rango: ${fIni} a ${fFin}  •  Días del rango: ${diasRango}`, margen, 34);
+            const usuario = currentUser ? `${currentUser.nombre} (${currentUser.rol})` : '-';
+            doc.text(`Generado: ${new Date().toLocaleString('es-VE')}  •  Usuario: ${usuario}`, margen, 39);
+
+            const stmt = db.prepare(`
+                SELECT e.id, e.cedula, e.nombre, e.cargo, e.foto_base64,
+                       (SELECT COUNT(DISTINCT a.fecha) FROM asistencia a
+                         WHERE a.empleado_id = e.id AND a.estado = 'PRESENTE' AND a.fecha BETWEEN ? AND ?) AS dias,
+                       (SELECT COUNT(DISTINCT a.fecha) FROM asistencia a
+                         WHERE a.empleado_id = e.id AND a.estado IN ('AUSENTE','FALTA','PERMISO') AND a.fecha BETWEEN ? AND ?) AS ausencias,
+                       (SELECT GROUP_CONCAT(a.fecha || ': ' || COALESCE(a.nota, ''), ' | ') FROM asistencia a
+                         WHERE a.empleado_id = e.id AND a.fecha BETWEEN ? AND ?
+                           AND a.estado IN ('AUSENTE','FALTA','PERMISO')
+                           AND a.nota IS NOT NULL AND trim(a.nota) <> '') AS notas
+                FROM empleados e
+                WHERE e.activo = 1
+                ORDER BY e.nombre COLLATE NOCASE ASC
+            `);
+            stmt.bind([fIni, fFin, fIni, fFin, fIni, fFin]);
+
+            const filas = [];
+            while (stmt.step()) {
+                const r = stmt.get();
+                filas.push({
+                    foto: r[4], cedula: r[1], nombre: r[2], cargo: r[3],
+                    dias: Number(r[5] || 0), ausencias: Number(r[6] || 0), notas: String(r[7] || '')
+                });
+            }
+            stmt.free();
+
+            const totalAsistencias = filas.reduce((s, f) => s + f.dias, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text(`Trabajadores: ${filas.length}  •  Asistencias registradas: ${totalAsistencias}`, margen, 45);
+
+            const body = filas.map(f => [
+                { content: '', foto: f.foto, iniciales: inicialesEmpleado(f.nombre) },
+                f.cedula || '-',
+                f.nombre || '-',
+                f.cargo || '-',
+                String(f.dias),
+                String(f.ausencias),
+                f.notas || '—'
+            ]);
+            if (!body.length) {
+                body.push([{ content: '', foto: null, iniciales: '?' }, '-', 'Sin trabajadores registrados', '-', '0', '0', '—']);
+            }
+
+            doc.autoTable({
+                startY: 49,
+                head: [['Foto', 'Cédula', 'Nombre', 'Cargo', 'Días asistidos', 'Ausencias', 'Notas de inasistencia']],
+                body,
+                theme: 'grid',
+                styles: {
+                    font: 'helvetica', fontSize: 8, cellPadding: 2, valign: 'middle',
+                    minCellHeight: 17, overflow: 'linebreak'
+                },
+                headStyles: { fillColor: [2, 132, 199], textColor: 255, fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [240, 247, 253] },
+                columnStyles: {
+                    0: { cellWidth: 18, halign: 'center' },
+                    1: { cellWidth: 24 },
+                    2: { cellWidth: 58 },
+                    3: { cellWidth: 42 },
+                    4: { cellWidth: 20, halign: 'center' },
+                    5: { cellWidth: 20, halign: 'center' },
+                    6: { cellWidth: 'auto' }
+                },
+                margin: { top: 15, right: margen, bottom: 16, left: margen },
+                didDrawCell: (data) => {
+                    if (data.section !== 'body' || data.column.index !== 0) return;
+                    const raw = data.cell.raw || {};
+                    const x = data.cell.x + 2.5;
+                    const y = data.cell.y + 2.5;
+                    const size = Math.min(data.cell.width - 5, data.cell.height - 5, 13);
+                    if (raw.foto) {
+                        try {
+                            doc.addImage(raw.foto, formatoImagenDataUrl(raw.foto), x, y, size, size);
+                            return;
+                        } catch (_) {}
+                    }
+                    doc.setFillColor(226, 232, 240);
+                    doc.rect(x, y, size, size, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(6.5);
+                    doc.setTextColor(71, 85, 105);
+                    doc.text(String(raw.iniciales || '?'), x + size / 2, y + size / 2 + 1.2, { align: 'center' });
+                    doc.setTextColor(0);
+                }
+            });
+
+            const totalPaginas = doc.internal.getNumberOfPages();
+            for (let p = 1; p <= totalPaginas; p++) {
+                doc.setPage(p);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7.5);
+                doc.setTextColor(120);
+                doc.text(`SalinaSys • Página ${p} de ${totalPaginas}`, ancho - margen, alto - 7, { align: 'right' });
+            }
+
+            doc.save(`asistencia_${fIni}_a_${fFin}.pdf`);
+            registrarAuditoria('EXPORT_PDF_ASISTENCIA', `Rango ${fIni} a ${fFin} • ${filas.length} trabajador(es)`);
+            guardarDBenIndexedDB();
+            mostrarToast('📄 PDF de asistencia generado');
+        } catch (err) {
+            console.error('generarPDFAsistencia:', err);
+            alert('No se pudo generar el PDF de asistencia: ' + (err && err.message ? err.message : String(err)));
+        }
     }
 
     document.getElementById('form-empleado').addEventListener('submit', e => {
         e.preventDefault();
+        if (!db) return;
         const ced = document.getElementById('emp-cedula').value.trim();
         const nom = document.getElementById('emp-nombre').value.trim();
         const car = document.getElementById('emp-cargo').value.trim();
-        db.run("INSERT INTO empleados (cedula, nombre, cargo) VALUES (?, ?, ?)", [ced, nom, car]);
+        if (!ced || !nom || !car) return;
+
+        const duplicado = queryScalarFirst(db, "SELECT id FROM empleados WHERE lower(trim(cedula)) = lower(?)", [ced], null);
+        if (duplicado !== null) {
+            alert('Ya existe un trabajador registrado con esa cédula.');
+            return;
+        }
+
+        db.run("INSERT INTO empleados (cedula, nombre, cargo, foto_base64, activo) VALUES (?, ?, ?, ?, 1)",
+            [ced, nom, car, fotoNuevoEmpleadoBase64 || null]);
         registrarAuditoria('NOMINA', `Agregó trabajador: ${nom}`);
         e.target.reset();
+        quitarFotoNuevoEmpleado();
         notificarCambio('asistencia', '👷 Trabajador agregado');
     });
 
@@ -3659,6 +4082,7 @@
             cedula TEXT NOT NULL,
             nombre TEXT NOT NULL,
             cargo TEXT NOT NULL,
+            foto_base64 TEXT,
             activo INTEGER DEFAULT 1
         );
         CREATE TABLE IF NOT EXISTS asistencia (
@@ -3668,7 +4092,8 @@
             empleado_id INTEGER NOT NULL,
             hora TEXT NOT NULL,
             estado TEXT NOT NULL,
-            usuario_id INTEGER
+            usuario_id INTEGER,
+            nota TEXT
         );
         CREATE TABLE IF NOT EXISTS categorias_proceso (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3734,8 +4159,10 @@
             ['salinas', 'activa', 'INTEGER DEFAULT 1'],
             ['usuarios', 'rol', "TEXT DEFAULT 'ALMACEN'"],
             ['empleados', 'activo', 'INTEGER DEFAULT 1'],
+            ['empleados', 'foto_base64', 'TEXT'],
             ['asistencia', 'uid', 'TEXT'],
             ['asistencia', 'usuario_id', 'INTEGER'],
+            ['asistencia', 'nota', 'TEXT'],
             ['categorias_proceso', 'orden', 'INTEGER DEFAULT 1'],
             ['categorias_proceso', 'activa', 'INTEGER DEFAULT 1'],
             ['produccion', 'uid', 'TEXT'],
@@ -3831,7 +4258,7 @@
             registrarAuditoria('RESPALDO_JSON', 'Exportó archivo .json');
             guardarDBenIndexedDB();
             const payload = {
-                schema_version: 3,
+                schema_version: 4,
                 exportado_en: new Date().toISOString(),
                 device_id: getDeviceId(),
                 configuracion: tablaAObjetos('configuracion'),
@@ -4122,8 +4549,8 @@
         ));
 
         lista(json.empleados).forEach(r => insertar(
-            "INSERT OR IGNORE INTO empleados (id, cedula, nombre, cargo, activo) VALUES (?,?,?,?,?)",
-            [Number(r.id) || null, r.cedula || '', r.nombre || '', r.cargo || '', r.activo ?? 1]
+            "INSERT OR IGNORE INTO empleados (id, cedula, nombre, cargo, foto_base64, activo) VALUES (?,?,?,?,?,?)",
+            [Number(r.id) || null, r.cedula || '', r.nombre || '', r.cargo || '', r.foto_base64 || null, r.activo ?? 1]
         ));
 
         lista(json.categorias_proceso).forEach(r => insertar(
@@ -4140,9 +4567,9 @@
         ));
 
         lista(json.asistencia).forEach((r, i) => insertar(
-            "INSERT OR IGNORE INTO asistencia (uid, fecha, empleado_id, hora, estado, usuario_id) VALUES (?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO asistencia (uid, fecha, empleado_id, hora, estado, usuario_id, nota) VALUES (?,?,?,?,?,?,?)",
             [r.uid || `JSON-AST-${i}-${r.fecha}-${r.empleado_id}`, r.fecha || hoyISO(), Number(r.empleado_id) || null,
-             r.hora || '', r.estado || 'PRESENTE', r.usuario_id ?? null]
+             r.hora || '', r.estado || 'PRESENTE', r.usuario_id ?? null, r.nota || null]
         ));
 
         lista(json.produccion).forEach((r, i) => insertar(
@@ -4213,7 +4640,7 @@
 
         // --- Empleados (por cédula, para que la asistencia no quede cruzada) ---
         const empMap = new Map();
-        const srcEmps = fuenteDb.exec("SELECT id, cedula, nombre, cargo, COALESCE(activo, 1) FROM empleados");
+        const srcEmps = fuenteDb.exec("SELECT id, cedula, nombre, cargo, COALESCE(activo, 1), foto_base64 FROM empleados");
         if (srcEmps.length) {
             srcEmps[0].values.forEach(e => {
                 const srcId = Number(e[0]);
@@ -4225,9 +4652,12 @@
                     dstId = unico("SELECT id FROM empleados WHERE lower(nombre) = lower(?) AND (cedula IS NULL OR trim(cedula) = '')", [nombre]);
                 }
                 if (dstId === null) {
-                    db.run("INSERT INTO empleados (cedula, nombre, cargo, activo) VALUES (?, ?, ?, ?)",
-                        [cedula, nombre, String(e[3] || ''), Number(e[4]) === 0 ? 0 : 1]);
+                    db.run("INSERT INTO empleados (cedula, nombre, cargo, foto_base64, activo) VALUES (?, ?, ?, ?, ?)",
+                        [cedula, nombre, String(e[3] || ''), e[5] || null, Number(e[4]) === 0 ? 0 : 1]);
                     dstId = unico("SELECT last_insert_rowid()");
+                } else if (e[5]) {
+                    const fotoActual = unico("SELECT foto_base64 FROM empleados WHERE id = ?", [dstId]);
+                    if (!fotoActual) db.run("UPDATE empleados SET foto_base64 = ? WHERE id = ?", [e[5], dstId]);
                 }
                 empMap.set(srcId, Number(dstId));
             });
@@ -4303,15 +4733,15 @@
         }
 
         // --- Asistencia ---
-        const srcAst = fuenteDb.exec("SELECT uid, fecha, empleado_id, hora, estado, usuario_id FROM asistencia");
+        const srcAst = fuenteDb.exec("SELECT uid, fecha, empleado_id, hora, estado, usuario_id, nota FROM asistencia");
         if (srcAst.length) {
             srcAst[0].values.forEach(a => {
                 const uid = String(a[0] || '');
                 const empId = mapEmpId(a[2]);
                 if (!uid || empId === null) { resumen.omitidos++; return; }
                 if (uidsAst.has(uid)) return;
-                db.run("INSERT INTO asistencia (uid, fecha, empleado_id, hora, estado, usuario_id) VALUES (?,?,?,?,?,?)",
-                    [uid, a[1] || hoyISO(), empId, a[3] || '', a[4] || 'PRESENTE', mapUserId(a[5])]);
+                db.run("INSERT INTO asistencia (uid, fecha, empleado_id, hora, estado, usuario_id, nota) VALUES (?,?,?,?,?,?,?)",
+                    [uid, a[1] || hoyISO(), empId, a[3] || '', a[4] || 'PRESENTE', mapUserId(a[5]), a[6] || null]);
                 uidsAst.add(uid);
                 resumen.asistencia++;
             });
