@@ -903,6 +903,7 @@
                     </div>
                 </div>
                 <div id="lista-asistencia"></div>
+                <div class="pagination" id="pag-asistencia"></div>
                 <datalist id="att-motivos">
                     <option value="Enfermo"></option>
                     <option value="Permiso"></option>
@@ -1185,6 +1186,11 @@
     let statsProdData = [];
     let statsProdPage = 1;
     let statsFiltroActual = '';
+    const ASISTENCIA_PAGE_SIZE = 10;
+    let asistenciaPagina = 1;
+    let asistenciaEmpleados = [];
+    let asistenciaDraft = new Map();
+    let asistenciaFechaCargada = '';
 
     function iniciarParticulasBienvenida() {
         const cont = document.getElementById('salt-particles');
@@ -1616,6 +1622,12 @@
 
     function activarSesionUsuario(usuario) {
         currentUser = { id: usuario.id, nombre: usuario.nombre, rol: usuario.rol };
+        asistenciaDraft.clear();
+        asistenciaFechaCargada = '';
+        asistenciaPagina = 1;
+        asistenciaEmpleados = [];
+        fotoNuevoEmpleadoBase64 = null;
+        fotoEmpleadoPendienteId = null;
 
         const loginScreen = document.getElementById('login-screen');
         if (loginScreen) loginScreen.style.display = 'none';
@@ -2172,6 +2184,13 @@
         currentUser = null;
         limpiarSesionPersistente();
         fotoAdjuntaBase64 = null;
+        fotoNuevoEmpleadoBase64 = null;
+        fotoEmpleadoPendienteId = null;
+        asistenciaDraft.clear();
+        asistenciaFechaCargada = '';
+        asistenciaPagina = 1;
+        asistenciaEmpleados = [];
+        try { quitarFotoNuevoEmpleado(); } catch (_) {}
         poblarSelectLogin();
 
         const pinInput = document.getElementById('login-pin');
@@ -2222,6 +2241,11 @@
             cargarAuditoria();
             actualizarRecordatorioRespaldo();
         }
+
+        // Al cambiar de sección, mostrar siempre el inicio de la vista.
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
     }
 
     function cambiarVistaPorNombre(nombre) {
@@ -3681,69 +3705,149 @@
         if (!db) return;
         inicializarFechasAsistencia();
         const fecha = document.getElementById('fecha-asistencia').value || hoyISO();
-        const emps = db.exec("SELECT id, cedula, nombre, cargo, foto_base64 FROM empleados WHERE activo = 1 ORDER BY nombre COLLATE NOCASE ASC");
-        const cont = document.getElementById('lista-asistencia');
-        const resumen = document.getElementById('att-resumen');
-        cont.innerHTML = '';
+        const cambioFecha = fecha !== asistenciaFechaCargada;
 
-        if (!emps.length || !emps[0].values.length) {
+        if (cambioFecha) {
+            asistenciaPagina = 1;
+            asistenciaDraft.clear();
+        }
+
+        const emps = db.exec("SELECT id, cedula, nombre, cargo, foto_base64 FROM empleados WHERE activo = 1 ORDER BY nombre COLLATE NOCASE ASC");
+        asistenciaEmpleados = [];
+
+        if (emps.length && emps[0].values.length) {
+            emps[0].values.forEach(emp => {
+                const empId = Number(emp[0]);
+                asistenciaEmpleados.push({
+                    id: empId, cedula: emp[1] || '', nombre: emp[2] || '',
+                    cargo: emp[3] || '', foto: emp[4]
+                });
+
+                if (!asistenciaDraft.has(empId)) {
+                    let presente = false;
+                    let nota = '';
+                    const stmt = db.prepare("SELECT estado, COALESCE(nota, '') FROM asistencia WHERE empleado_id = ? AND fecha = ? ORDER BY id DESC LIMIT 1");
+                    stmt.bind([empId, fecha]);
+                    if (stmt.step()) {
+                        const fila = stmt.get();
+                        presente = String(fila[0]) === 'PRESENTE';
+                        nota = String(fila[1] || '');
+                    }
+                    stmt.free();
+                    asistenciaDraft.set(empId, { presente, nota });
+                }
+            });
+        }
+
+        asistenciaFechaCargada = fecha;
+        renderPaginaAsistencia();
+    }
+
+    function renderPaginaAsistencia() {
+        const cont = document.getElementById('lista-asistencia');
+        if (!cont) return;
+        const total = asistenciaEmpleados.length;
+        const totalPaginas = Math.max(1, Math.ceil(total / ASISTENCIA_PAGE_SIZE));
+        if (asistenciaPagina > totalPaginas) asistenciaPagina = totalPaginas;
+        if (asistenciaPagina < 1) asistenciaPagina = 1;
+
+        const paginador = document.getElementById('pag-asistencia');
+
+        if (!total) {
+            cont.innerHTML = '';
+            if (paginador) paginador.innerHTML = '';
+            const resumen = document.getElementById('att-resumen');
             if (resumen) resumen.textContent = 'No hay trabajadores registrados. Usa “Registrar Trabajador”.';
             return;
         }
 
-        const filas = emps[0].values.map(emp => {
-            const empId = Number(emp[0]);
-            const foto = emp[4];
-            let presente = false;
-            let nota = '';
+        const inicio = (asistenciaPagina - 1) * ASISTENCIA_PAGE_SIZE;
+        const pagina = asistenciaEmpleados.slice(inicio, inicio + ASISTENCIA_PAGE_SIZE);
 
-            const stmt = db.prepare("SELECT estado, COALESCE(nota, '') FROM asistencia WHERE empleado_id = ? AND fecha = ? ORDER BY id DESC LIMIT 1");
-            stmt.bind([empId, fecha]);
-            if (stmt.step()) {
-                const fila = stmt.get();
-                presente = String(fila[0]) === 'PRESENTE';
-                nota = String(fila[1] || '');
-            }
-            stmt.free();
+        cont.innerHTML = pagina.map(emp => {
+            const empId = emp.id;
+            const draft = asistenciaDraft.get(empId) || { presente: false, nota: '' };
+            const foto = emp.foto;
 
             const avatar = foto
-                ? `<div class="att-avatar" title="Ver foto" onclick="verFotoEmpleado(${empId})"><img src="${foto}" alt="Foto ${escaparHtml(emp[2])}"></div>`
-                : `<div class="att-avatar" title="Agregar foto" onclick="solicitarFotoEmpleado(${empId})">${escaparHtml(inicialesEmpleado(emp[2]))}</div>`;
+                ? `<div class="att-avatar" title="Ver foto" onclick="verFotoEmpleado(${empId})"><img src="${foto}" alt="Foto ${escaparHtml(emp.nombre)}"></div>`
+                : `<div class="att-avatar" title="Agregar foto" onclick="solicitarFotoEmpleado(${empId})">${escaparHtml(inicialesEmpleado(emp.nombre))}</div>`;
             const btnQuitar = foto
                 ? `<button type="button" class="btn btn-sm btn-danger" title="Quitar foto" onclick="quitarFotoEmpleado(${empId})">✕</button>`
                 : '';
 
             return `<div class="att-row" data-emp="${empId}">
                 <label class="att-check-wrap" title="Marcar asistencia">
-                    <input type="checkbox" class="att-check" ${presente ? 'checked' : ''} onchange="actualizarResumenAsistencia()">
+                    <input type="checkbox" class="att-check" ${draft.presente ? 'checked' : ''} onchange="actualizarAsistenciaDraft(${empId}, 'presente', this.checked)">
                 </label>
                 ${avatar}
                 <div class="att-main">
-                    <strong>${escaparHtml(emp[2])}</strong>
-                    <small>${escaparHtml(emp[1])} • ${escaparHtml(emp[3])}</small>
-                    <input type="text" class="att-note" list="att-motivos" maxlength="120" placeholder="Nota de inasistencia (enfermo, permiso, reposo…)" value="${escaparHtml(nota)}">
+                    <strong>${escaparHtml(emp.nombre)}</strong>
+                    <small>${escaparHtml(emp.cedula)} • ${escaparHtml(emp.cargo)}</small>
+                    <input type="text" class="att-note" list="att-motivos" maxlength="120" placeholder="Nota de inasistencia (enfermo, permiso, reposo…)" value="${escaparHtml(draft.nota)}" oninput="actualizarAsistenciaDraft(${empId}, 'nota', this.value)">
                 </div>
                 <div class="att-side">
                     <button type="button" class="btn btn-sm btn-outline" title="Cambiar foto" onclick="solicitarFotoEmpleado(${empId})">📷</button>
                     ${btnQuitar}
                 </div>
             </div>`;
-        });
+        }).join('');
 
-        cont.innerHTML = filas.join('');
+        if (paginador) {
+            if (total <= ASISTENCIA_PAGE_SIZE) {
+                paginador.innerHTML = `<span class="pagination-info">${total} trabajador(es)</span>`;
+            } else {
+                const desde = inicio + 1;
+                const hasta = Math.min(inicio + ASISTENCIA_PAGE_SIZE, total);
+                paginador.innerHTML = `
+                    <span class="pagination-info">${desde}–${hasta} de ${total} • Página ${asistenciaPagina} de ${totalPaginas}</span>
+                    <div class="pagination-btns">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="irPaginaAsistencia(-1)" ${asistenciaPagina <= 1 ? 'disabled' : ''}>‹ Anterior</button>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="irPaginaAsistencia(1)" ${asistenciaPagina >= totalPaginas ? 'disabled' : ''}>Siguiente ›</button>
+                    </div>`;
+            }
+        }
+
+        actualizarResumenAsistencia();
+    }
+
+    function irPaginaAsistencia(delta) {
+        const totalPaginas = Math.max(1, Math.ceil(asistenciaEmpleados.length / ASISTENCIA_PAGE_SIZE));
+        asistenciaPagina = Math.min(Math.max(1, asistenciaPagina + delta), totalPaginas);
+        renderPaginaAsistencia();
+        const lista = document.getElementById('lista-asistencia');
+        if (lista) lista.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function actualizarAsistenciaDraft(empId, campo, valor) {
+        const id = Number(empId);
+        const draft = asistenciaDraft.get(id) || { presente: false, nota: '' };
+        draft[campo] = valor;
+        asistenciaDraft.set(id, draft);
         actualizarResumenAsistencia();
     }
 
     function actualizarResumenAsistencia() {
-        const total = document.querySelectorAll('#lista-asistencia .att-row').length;
-        const presentes = document.querySelectorAll('#lista-asistencia .att-check:checked').length;
+        const total = asistenciaEmpleados.length;
+        const presentes = asistenciaEmpleados.reduce((n, e) => {
+            const d = asistenciaDraft.get(e.id);
+            return n + (d && d.presente ? 1 : 0);
+        }, 0);
         const el = document.getElementById('att-resumen');
-        if (el) el.textContent = `${presentes} de ${total} marcados como presentes.`;
+        if (el) {
+            el.textContent = total
+                ? `${presentes} de ${total} marcados como presentes.`
+                : 'No hay trabajadores registrados.';
+        }
     }
 
     function marcarTodosAsistencia(presente) {
-        document.querySelectorAll('#lista-asistencia .att-check').forEach(ch => { ch.checked = !!presente; });
-        actualizarResumenAsistencia();
+        asistenciaEmpleados.forEach(e => {
+            const draft = asistenciaDraft.get(e.id) || { presente: false, nota: '' };
+            draft.presente = !!presente;
+            asistenciaDraft.set(e.id, draft);
+        });
+        renderPaginaAsistencia();
     }
 
     function guardarAsistenciaDia() {
@@ -3753,11 +3857,10 @@
             alert('Selecciona una fecha.');
             return;
         }
-        const filas = [...document.querySelectorAll('#lista-asistencia .att-row')].map(row => ({
-            empId: Number(row.dataset.emp),
-            presente: !!row.querySelector('.att-check').checked,
-            nota: row.querySelector('.att-note').value.trim()
-        }));
+        const filas = asistenciaEmpleados.map(e => {
+            const draft = asistenciaDraft.get(e.id) || { presente: false, nota: '' };
+            return { empId: e.id, presente: !!draft.presente, nota: String(draft.nota || '').trim() };
+        });
         if (!filas.length) {
             alert('No hay trabajadores para guardar.');
             return;
