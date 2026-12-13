@@ -258,8 +258,19 @@
 
         .container { padding: 14px; max-width: 960px; margin: 0 auto; }
         .view { display: none; }
-        .view.active { display: block; animation: fadeIn 0.2s ease; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .view.active { display: block; animation: vistaEntrada 0.34s cubic-bezier(0.2, 0.75, 0.3, 1); }
+        @keyframes vistaEntrada {
+            0% { opacity: 0; transform: translateY(10px) scale(0.995); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .view.active > .card { animation: tarjetaEntrada 0.35s ease both; }
+        .view.active > .card:nth-child(2) { animation-delay: 0.04s; }
+        .view.active > .card:nth-child(3) { animation-delay: 0.08s; }
+        .view.active > .card:nth-child(4) { animation-delay: 0.12s; }
+        @keyframes tarjetaEntrada {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
         /* KPIs Dinámicos */
         .kpi-grid-dynamic { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -407,9 +418,20 @@
         .nav-item {
             background: none; border: none; display: flex; flex-direction: column; align-items: center;
             color: var(--muted); font-size: 0.68rem; gap: 3px; cursor: pointer; flex: 1;
+            transition: color 0.2s ease, transform 0.2s ease;
         }
         .nav-item.active { color: var(--primary); font-weight: bold; }
-        .nav-icon { font-size: 1.2rem; }
+        .nav-icon { font-size: 1.2rem; display: inline-block; }
+        .nav-item.active .nav-icon { animation: navPop 0.34s ease; }
+        @keyframes navPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .view.active, .view.active > .card, .nav-item.active .nav-icon { animation: none !important; }
+            .nav-item { transition: none; }
+        }
 
         @media print {
             #welcome-splash, #login-screen, header, .bottom-nav, #toast, #pwa-update-banner, #photo-modal, .no-print { display: none !important; }
@@ -692,9 +714,15 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label>Cantidad (Kg)</label>
-                        <input type="number" step="0.01" min="0.01" id="prod-kg" placeholder="Ej: 1500" required>
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label>📅 Fecha de Producción</label>
+                            <input type="date" id="prod-fecha" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Cantidad (Kg)</label>
+                            <input type="number" step="0.01" min="0.01" id="prod-kg" placeholder="Ej: 1500" required>
+                        </div>
                     </div>
 
                     <div class="photo-box">
@@ -1043,6 +1071,17 @@
             </div>
 
             <div class="card">
+                <h3>🔊 Sonidos</h3>
+                <label style="display:flex; align-items:center; gap:10px; font-size:0.88rem; cursor:pointer;">
+                    <input type="checkbox" id="cfg-sonidos" checked onchange="alternarSonidos(this.checked)" style="width:18px; height:18px; accent-color:var(--primary);">
+                    Reproducir sonidos de bienvenida y al guardar
+                </label>
+                <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 0 0;">
+                    Los sonidos se generan en el dispositivo y funcionan sin conexión a internet.
+                </p>
+            </div>
+
+            <div class="card">
                 <h3>🧪 Movimientos de Ejemplo</h3>
                 <p style="font-size: 0.82rem; color: var(--muted); margin-top:0;">
                     Carga 20 registros repartidos en 5 lotes por las etapas <strong>Extracción → Lavado → Secado → Empaquetado</strong>,
@@ -1216,6 +1255,7 @@
     }
 
     iniciarParticulasBienvenida();
+    inicializarFechaProduccion();
     setTimeout(cerrarBienvenida, 2600);
 
     function aplicarTema(tema) {
@@ -1464,11 +1504,110 @@
         document.getElementById('photo-modal').classList.add('open');
     }
 
+    // --- Sonidos generados con Web Audio (funcionan offline, sin archivos) ---
+    let audioCtx = null;
+
+    function sonidosActivos() {
+        try { return localStorage.getItem('salinasys_sonidos') !== '0'; } catch (_) { return true; }
+    }
+
+    function obtenerAudioCtx() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) {
+            try { audioCtx = new Ctx(); } catch (_) { return null; }
+        }
+        return audioCtx;
+    }
+
+    function desbloquearAudio() {
+        const ctx = obtenerAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    }
+
+    function reproducirTonos(tonos) {
+        if (!sonidosActivos()) return;
+        const ctx = obtenerAudioCtx();
+        if (!ctx) return;
+
+        const ejecutar = () => {
+            const ahora = ctx.currentTime + 0.02;
+            tonos.forEach(t => {
+                try {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = t.tipo || 'sine';
+                    osc.frequency.value = t.frecuencia;
+                    const inicio = ahora + (t.inicio || 0);
+                    const duracion = t.duracion || 0.12;
+                    const volumen = t.volumen ?? 0.1;
+                    gain.gain.setValueAtTime(0.0001, inicio);
+                    gain.gain.exponentialRampToValueAtTime(volumen, inicio + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(inicio);
+                    osc.stop(inicio + duracion + 0.03);
+                } catch (_) {}
+            });
+        };
+
+        if (ctx.state === 'suspended') {
+            ctx.resume().then(ejecutar).catch(() => {});
+        } else {
+            ejecutar();
+        }
+    }
+
+    function sonidoBienvenida() {
+        reproducirTonos([
+            { frecuencia: 523.25, inicio: 0, duracion: 0.18, tipo: 'sine', volumen: 0.1 },
+            { frecuencia: 659.25, inicio: 0.11, duracion: 0.18, tipo: 'sine', volumen: 0.1 },
+            { frecuencia: 783.99, inicio: 0.22, duracion: 0.18, tipo: 'sine', volumen: 0.1 },
+            { frecuencia: 1046.50, inicio: 0.33, duracion: 0.3, tipo: 'triangle', volumen: 0.09 }
+        ]);
+    }
+
+    function sonidoGuardado() {
+        reproducirTonos([
+            { frecuencia: 880, inicio: 0, duracion: 0.09, tipo: 'triangle', volumen: 0.08 },
+            { frecuencia: 1174.66, inicio: 0.07, duracion: 0.17, tipo: 'sine', volumen: 0.08 }
+        ]);
+    }
+
+    function alternarSonidos(activo) {
+        try { localStorage.setItem('salinasys_sonidos', activo ? '1' : '0'); } catch (_) {}
+        const chk = document.getElementById('cfg-sonidos');
+        if (chk) chk.checked = !!activo;
+        if (activo) {
+            desbloquearAudio();
+            sonidoGuardado();
+            mostrarToast('🔊 Sonidos activados');
+        } else {
+            mostrarToast('🔇 Sonidos desactivados');
+        }
+    }
+
+    function aplicarPreferenciaSonidos() {
+        const chk = document.getElementById('cfg-sonidos');
+        if (chk) chk.checked = sonidosActivos();
+    }
+
+    // El navegador exige un gesto del usuario para habilitar el audio.
+    ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+        document.addEventListener(evt, desbloquearAudio, { once: true, passive: true });
+    });
+
     const StoreEvents = new EventTarget();
     function notificarCambio(canal, mensajeToast = null) {
         guardarDBenIndexedDB();
         StoreEvents.dispatchEvent(new CustomEvent('db-updated', { detail: { canal } }));
-        if (mensajeToast) mostrarToast(mensajeToast);
+        if (mensajeToast) {
+            mostrarToast(mensajeToast);
+            // Sonido de confirmación solo en guardados/altas exitosas.
+            if (!/^[⚠❌🗑♻]/.test(mensajeToast)) sonidoGuardado();
+        }
         actualizarRecordatorioRespaldo();
     }
 
@@ -1637,12 +1776,15 @@
 
         const hoy = hoyISO();
         document.getElementById('fecha-asistencia').value = hoy;
+        inicializarFechaProduccion(true);
         document.getElementById('stat-fecha-inicio').value = haceDiasISO(30);
         document.getElementById('stat-fecha-fin').value = hoy;
 
         resetearTimerInactividad();
         cambiarVista('produccion');
         StoreEvents.dispatchEvent(new CustomEvent('db-updated', { detail: { canal: 'todo' } }));
+        desbloquearAudio();
+        sonidoBienvenida();
     }
 
     function restaurarSesionPersistente() {
@@ -1939,6 +2081,7 @@
         if (iNom) iNom.value = cfg.nombre;
         if (iRif) iRif.value = cfg.rif;
         if (iLock) iLock.value = cfg.autolock_min;
+        aplicarPreferenciaSonidos();
     }
 
     document.getElementById('form-config-empresa').addEventListener('submit', e => {
@@ -2440,14 +2583,31 @@
         }
     }
 
+    function inicializarFechaProduccion(forzarHoy = false) {
+        const input = document.getElementById('prod-fecha');
+        if (!input) return;
+        const hoy = hoyISO();
+        input.max = hoy;
+        if (forzarHoy || !input.value) input.value = hoy;
+    }
+
     document.getElementById('form-produccion').addEventListener('submit', e => {
         e.preventDefault();
         const salinaId = parseInt(document.getElementById('prod-salina').value, 10) || 1;
         const catId = parseInt(document.getElementById('prod-categoria').value, 10);
         const kg = parseFloat(document.getElementById('prod-kg').value);
+        const fechaISO = document.getElementById('prod-fecha').value || hoyISO();
 
         if (isNaN(catId) || isNaN(kg) || kg <= 0) {
             alert('Seleccione una categoría e ingrese una cantidad válida mayor a cero.');
+            return;
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaISO)) {
+            alert('Selecciona una fecha de producción válida.');
+            return;
+        }
+        if (fechaISO > hoyISO()) {
+            alert('La fecha de producción no puede ser futura.');
             return;
         }
 
@@ -2456,15 +2616,14 @@
         const salRes = db.exec(`SELECT nombre FROM salinas WHERE id = ${salinaId}`);
         const salNombre = salRes.length ? salRes[0].values[0][0] : 'Salina';
 
-        const hoy = hoyISO();
-        const fechaVisual = `${hoy} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        const fechaVisual = `${fechaISO} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
         const tieneFoto = Boolean(fotoAdjuntaBase64);
 
         db.run(
             "INSERT INTO produccion (uid, fecha, fecha_iso, salina_id, categoria_id, cantidad_kg, merma_kg, foto_base64, usuario_id) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)",
-            [generarUid('PRD'), fechaVisual, hoy, salinaId, catId, kg, fotoAdjuntaBase64, currentUser.id]
+            [generarUid('PRD'), fechaVisual, fechaISO, salinaId, catId, kg, fotoAdjuntaBase64, currentUser.id]
         );
-        registrarAuditoria('PRODUCCION', `+${kg} Kg en ${catNombre} (${salNombre})${tieneFoto ? ' [foto]' : ''}`);
+        registrarAuditoria('PRODUCCION', `+${kg} Kg en ${catNombre} (${salNombre}) • ${fechaISO}${tieneFoto ? ' [foto]' : ''}`);
 
         document.getElementById('prod-kg').value = '';
         limpiarFotoAdjunta();
